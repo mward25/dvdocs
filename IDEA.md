@@ -21,6 +21,8 @@ Provide easy ways to mirror and view online documentation locally.
 - `docy view <doc-name> -p/--page <page` Views a specific page
 - `docy ui` Fuzzy search for docsets
 - `docy ui <source-name>` Fuzzy search & view files in a specific docset
+- `docy web` Launch webui (NOTE: Just graphical app as website)
+- `docy gui` Launch graphical app.
 
 ## Stack
 
@@ -28,6 +30,31 @@ Provide easy ways to mirror and view online documentation locally.
 - Dependencies: `cargo`.
 - Optional Dependencies: `httrac` for cloning websites, `pandoc` for rendering to markdown.
 - Possible other deps: `fzf`.
+
+### Config:
+
+Whatever config is default, probably `~/.config/docy/docy.toml` on GNU/Linux.
+
+### Data Storage
+
+No databases, data is stored in .toml's.
+
+Data storage locations shall be configurable, but by default, it should be in `~/.local/share/docy/...`
+
+Directory layout:
+
+```
+| ~/.local/share/docy
+|--------------------/index.toml (Maybe)
+|--------------------/<docset-name>
+|----------------------------------/info.toml
+|----------------------------------/data
+|---------------------------------------/<docset-data>
+```
+
+`info.toml` stores how the data was cloned/stored so it can be updated.
+
+`index.toml` will be used to store global docy-data if needed.
 
 ## Graphical 
 
