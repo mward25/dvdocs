@@ -1,4 +1,6 @@
-# Philosiphy
+# Dive Docs (`dvdoc`)
+
+# Philosophy
  - Graphical tools,
  - CLI First
 
@@ -16,25 +18,25 @@ implementation shouldn't be from-scratch.
 ```bash
 # Adds source to ~/.config/sources.toml
 # Source is one of 'file://', 'http[s]://'
-docy add [--index] '[<source>]'
+dvdoc add [--index] '[<source>]'
 
 # Indexes source
-docy index '[source]'
+dvdoc index '[source]'
 # Shows all pages indexed in a source
-docy view '[source]'
+dvdoc view '[source]'
 # Prints out the page of that source
-docy view '[source]' -p/--page [page]
+dvdoc view '[source]' -p/--page [page]
 
 # Opens source or page in dedicated tool
 # (depends on uri, config holds mappings:
 # uri => tool, src => tool, src supersedes uri. Anyway,
 # open opens the page or source root in the dedicated tool
 # defined by config)
-docy open '[source]' [-p/--page [page]]
+dvdoc open '[source]' [-p/--page [page]]
 
 # Simple tui: Implement last.
 # Shows the source. Shows a description too for said source.
-docy ui '[source]'
+dvdoc ui '[source]'
 ```
 
 #### Commands
@@ -63,20 +65,20 @@ Provide easy ways to mirror and view online documentation locally.
 
 ## Commands
 
-- `docy list` Lists all docs that have been cloned in the format `doc-name	doc-source`
-- `docy clone <name> <source>` Clones docs from a website, or from a dedicated source. Writes docinfo.toml that describes sourcing
+- `dvdoc list` Lists all docs that have been cloned in the format `doc-name	doc-source`
+- `dvdoc clone <name> <source>` Clones docs from a website, or from a dedicated source. Writes docinfo.toml that describes sourcing
  - By default, assumes it's `http://`, however, other uri types may be specially supported. For example:
   - `file://` Docs from a local file/directory, ie, those in `/usr/share/docs`
   - `devdocs://` Download from devdocs
-- `docy update [<name>]` Updates docs & re-clones
-- `docy remove <name>` Remove a doc
-- `docy render <name>` Render docs to markdown for easy grepping
-- `docy view <doc-name>` Prints all pages in a docset
-- `docy view <doc-name> -p/--page <page` Views a specific page
-- `docy ui` Fuzzy search for docsets
-- `docy ui <source-name>` Fuzzy search & view files in a specific docset
-- `docy web` Launch webui (NOTE: Just graphical app as website)
-- `docy gui` Launch graphical app.
+- `dvdoc update [<name>]` Updates docs & re-clones
+- `dvdoc remove <name>` Remove a doc
+- `dvdoc render <name>` Render docs to markdown for easy grepping
+- `dvdoc view <doc-name>` Prints all pages in a docset
+- `dvdoc view <doc-name> -p/--page <page` Views a specific page
+- `dvdoc ui` Fuzzy search for docsets
+- `dvdoc ui <source-name>` Fuzzy search & view files in a specific docset
+- `dvdoc web` Launch webui (NOTE: Just graphical app as website)
+- `dvdoc gui` Launch graphical app.
 
 ## Stack
 
@@ -87,18 +89,18 @@ Provide easy ways to mirror and view online documentation locally.
 
 ### Config:
 
-Whatever config is default, probably `~/.config/docy/docy.toml` on GNU/Linux.
+Whatever config is default, probably `~/.config/dvdoc/dvdoc.toml` on GNU/Linux.
 
 ### Data Storage
 
 No databases, data is stored in .toml's.
 
-Data storage locations shall be configurable, but by default, it should be in `~/.local/share/docy/...`
+Data storage locations shall be configurable, but by default, it should be in `~/.local/share/dvdoc/...`
 
 Directory layout:
 
 ```
-| ~/.local/share/docy
+| ~/.local/share/dvdoc
 |--------------------/index.toml (Maybe)
 |--------------------/<docset-name>
 |----------------------------------/info.toml
@@ -108,7 +110,7 @@ Directory layout:
 
 `info.toml` stores how the data was cloned/stored so it can be updated.
 
-`index.toml` will be used to store global docy-data if needed.
+`index.toml` will be used to store global dvdoc-data if needed.
 
 ## Graphical 
 
