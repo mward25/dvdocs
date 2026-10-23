@@ -1,10 +1,13 @@
-use std::{process::ExitCode};
+mod config;
 
-use clap::{Parser, Subcommand};
+
+
+use std::str::FromStr;
+
+use clap::{Error, Parser, Subcommand, error::ErrorKind};
 use url::Url;
-use dirs::config_dir;
 
-use serde::{Serialize,Deserialize};
+use crate::config::sources;
 
 #[derive(Parser)]
 struct Cli {
@@ -20,46 +23,39 @@ enum Commands {
     Add { url: Option<String> }
 }
 
-#[derive(Serialize, Deserialize)]
-struct Source {
-    name: String,
-    /// Location
-    url: Url
-}
 
-#[derive(Serialize, Deserialize)]
-struct Sources {
-    // Vector<Source>
-    sources: Vec<Source>
-}
 
-fn main() -> ExitCode {
+
+
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    // Ensure necessary directories are created so we son't have to worry about 'em :D
+    config::utils::ensure_dvdoc_config_dir()?;
+    config::sources::ensure_sources_config_file()?;
     // println!("Hello, world!");
     let cli = Cli::parse();
 
-    let config_dir = config_dir();
-
-    if config_dir.is_none() {
-        eprintln!("Error: config dir is none!");
-        return ExitCode::FAILURE;
-    }
-
-    let config_dir: std::path::PathBuf = config_dir.unwrap();
-
     match &cli.command {
         Commands::Add { url } => {
+            if url.is_none() {
+                //@TODO Better error type
+                return Err("Error! URL cannot be none!".into());
+            }
             eprintln!("Adding yet to be implemented!");
-            // @TODO path
+            let url = url.clone().unwrap();
             // @TODO Config Writing
             // NOTE: Deviating from original spec: All sources now will be stored in
             // CONFIG_PATH/dvdoc/sources.toml
             // Need toml config
             // 1. load config
-            //  - get config loc
-
+            let mut sources_list = config::sources::read_sources()?;
+            sources_list.add_source(url.to_string(), Url::from_str(&url).unwrap())?;
             // 2. add source
+            eprintln!("Added source!");
             // 3. write config
+            eprintln!("Added source!");
+            sources::write_sources(&sources_list)?;
         }
     }
-    return ExitCode::SUCCESS;
+    Ok(())
 }
