@@ -20,7 +20,11 @@ struct Cli {
 enum Commands {
     ///@TODO Make it a url source
     #[command(about="Add a documentation source")]
-    Add { url: Option<String> }
+    Add {
+        url: Option<String>,
+        #[arg(short, long)]
+        name: Option<String>,
+    }
 }
 
 
@@ -36,7 +40,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let cli = Cli::parse();
 
     match &cli.command {
-        Commands::Add { url } => {
+        Commands::Add { url, name } => {
             if url.is_none() {
                 //@TODO Better error type
                 return Err("Error! URL cannot be none!".into());
@@ -49,7 +53,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             // Need toml config
             // 1. load config
             let mut sources_list = config::sources::read_sources()?;
-            sources_list.add_source(url.to_string(), Url::from_str(&url).unwrap())?;
+            let source_name = name.clone().unwrap_or_else(|| url.clone());
+            sources_list.add_source(source_name, Url::from_str(&url).unwrap())?;
             // 2. add source
             eprintln!("Added source!");
             // 3. write config
