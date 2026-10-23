@@ -1,7 +1,5 @@
 mod config;
 
-
-
 use std::str::FromStr;
 
 use clap::{Error, Parser, Subcommand, error::ErrorKind};
@@ -11,26 +9,20 @@ use crate::config::sources;
 
 #[derive(Parser)]
 struct Cli {
-    
     #[command(subcommand)]
-    command: Commands
+    command: Commands,
 }
 
 #[derive(Subcommand)]
 enum Commands {
     ///@TODO Make it a url source
-    #[command(about="Add a documentation source")]
+    #[command(about = "Add a documentation source")]
     Add {
         url: Option<String>,
         #[arg(short, long)]
         name: Option<String>,
-    }
+    },
 }
-
-
-
-
-
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Ensure necessary directories are created so we son't have to worry about 'em :D
