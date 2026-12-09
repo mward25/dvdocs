@@ -15,6 +15,7 @@ use super::utils;
 pub enum SourcesError {
     Duplicate(String), // source name already present
     NotFound(String),  // handy for later (remove/view)
+    UknownErr(String),
 }
 
 impl std::fmt::Display for SourcesError {
@@ -22,6 +23,7 @@ impl std::fmt::Display for SourcesError {
         match self {
             SourcesError::Duplicate(n) => write!(f, "source '{n}' already exists"),
             SourcesError::NotFound(n) => write!(f, "source '{n}' not found"),
+            SourcesError::UknownErr(n) => write!(f, "Err not handled '{n}'!"),
         }
     }
 }
@@ -62,10 +64,21 @@ impl Sources {
             Err(SourcesError::Duplicate(name.to_string()))
         }
     }
+    pub fn open_source(&mut self, name: String) -> Result<(), SourcesError> {
+        if self.has_source(&name) {
+            match open::that(self.sources[&name].url.to_string()) {
+                Ok(it) => it,
+                Err(err) => return Err(SourcesError::UknownErr(err.to_string())),
+            };
+            Ok(())
+        } else {
+            Err(SourcesError::NotFound(name.to_string()))
+        }
+    }
 }
 
 pub fn ensure_sources_config_file() -> Result<(), io::Error> {
-    utils::ensure_dvdoc_config_dir();
+    utils::ensure_dvdoc_config_dir()?;
     fs::OpenOptions::new()
         .create(true)
         .write(true)
@@ -105,6 +118,6 @@ pub fn read_sources() -> io::Result<Sources> {
 pub fn write_sources(sources_v: &Sources) -> io::Result<()> {
     let mut sources_file = get_sources_config_file()?;
     sources_file.write_all(&toml::to_string_pretty(sources_v).unwrap().into_bytes())?;
-    sources_file.sync_all();
+    sources_file.sync_all()?;
     Ok(())
 }
