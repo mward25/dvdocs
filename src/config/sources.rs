@@ -33,6 +33,7 @@ impl std::error::Error for SourcesError {}
 pub struct Source {
     /// Location
     url: Url,
+    indexed: Option<bool>,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -55,8 +56,13 @@ impl Sources {
         // if not found:
         if !self.has_source(&name) {
             //  - Add source
-            self.sources
-                .insert(name.to_string(), Source { url: url.clone() });
+            self.sources.insert(
+                name.to_string(),
+                Source {
+                    url: url.clone(),
+                    indexed: None,
+                },
+            );
             Ok(())
         } else {
             // if found:
@@ -64,12 +70,24 @@ impl Sources {
             Err(SourcesError::Duplicate(name.to_string()))
         }
     }
-    pub fn open_source(&mut self, name: String) -> Result<(), SourcesError> {
+    pub fn open_source(&self, name: String) -> Result<(), SourcesError> {
         if self.has_source(&name) {
             match open::that(self.sources[&name].url.to_string()) {
                 Ok(it) => it,
                 Err(err) => return Err(SourcesError::UknownErr(err.to_string())),
             };
+            Ok(())
+        } else {
+            Err(SourcesError::NotFound(name.to_string()))
+        }
+    }
+    //@TODO: Plan is: For now, implement indexing here, but eventually, opening &
+    //indexing will be moved to a separate function in another module, that module will
+    //just take in this config as an arg.
+    pub fn index_source(&mut self, name: String) -> Result<(), SourcesError> {
+        if self.has_source(&name) {
+            self.sources.get_mut(&name).unwrap().indexed = Some(true);
+            //@TODO Implement indexer (probably in a separate file) and trigger indexer.
             Ok(())
         } else {
             Err(SourcesError::NotFound(name.to_string()))

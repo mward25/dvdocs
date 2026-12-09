@@ -27,6 +27,8 @@ enum Commands {
         /// Name of source
         name: Option<String>,
     },
+    #[command(about = "Indexes a source")]
+    Index { name: Option<String> },
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -61,6 +63,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             }
             let mut sources_list = config::sources::read_sources()?;
             sources_list.open_source(name.clone().unwrap())?;
+        }
+        Commands::Index { name } => {
+            if name.is_none() {
+                //@TODO Maybe have index without any args re-index.
+                return Err("Name not specified!".into());
+            }
+            let name = name.clone().unwrap();
+            let mut sources_list = config::sources::read_sources()?;
+            sources_list.index_source(name)?;
+            sources::write_sources(&sources_list)?;
         }
     }
     Ok(())
