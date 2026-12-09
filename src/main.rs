@@ -26,8 +26,6 @@ enum Commands {
     Open {
         /// Name of source
         name: Option<String>,
-        /// path-to-page from root-of-source
-        page_name: Option<String>,
     },
 }
 
@@ -56,6 +54,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             sources_list.add_source(source_name, Url::from_str(&url).unwrap())?;
             // 3. write config
             sources::write_sources(&sources_list)?;
+        }
+        Commands::Open { name } => {
+            if name.is_none() {
+                return Err("Name cannot be none!".into());
+            }
+            let mut sources_list = config::sources::read_sources()?;
+            sources_list.open_source(name.clone().unwrap())?;
         }
     }
     Ok(())

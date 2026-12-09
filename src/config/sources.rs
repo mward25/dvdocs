@@ -15,6 +15,7 @@ use super::utils;
 pub enum SourcesError {
     Duplicate(String), // source name already present
     NotFound(String),  // handy for later (remove/view)
+    UknownErr(String),
 }
 
 impl std::fmt::Display for SourcesError {
@@ -22,6 +23,7 @@ impl std::fmt::Display for SourcesError {
         match self {
             SourcesError::Duplicate(n) => write!(f, "source '{n}' already exists"),
             SourcesError::NotFound(n) => write!(f, "source '{n}' not found"),
+            SourcesError::UknownErr(n) => write!(f, "Err not handled '{n}'!"),
         }
     }
 }
@@ -60,6 +62,17 @@ impl Sources {
             // if found:
             //  - return error.
             Err(SourcesError::Duplicate(name.to_string()))
+        }
+    }
+    pub fn open_source(&mut self, name: String) -> Result<(), SourcesError> {
+        if self.has_source(&name) {
+            match open::that(self.sources[&name].url.to_string()) {
+                Ok(it) => it,
+                Err(err) => return Err(SourcesError::UknownErr(err.to_string())),
+            };
+            Ok(())
+        } else {
+            Err(SourcesError::NotFound(name.to_string()))
         }
     }
 }
