@@ -65,7 +65,7 @@ impl Sources {
 }
 
 pub fn ensure_sources_config_file() -> Result<(), io::Error> {
-    utils::ensure_dvdoc_config_dir();
+    utils::ensure_dvdoc_config_dir()?;
     fs::OpenOptions::new()
         .create(true)
         .write(true)
@@ -105,6 +105,6 @@ pub fn read_sources() -> io::Result<Sources> {
 pub fn write_sources(sources_v: &Sources) -> io::Result<()> {
     let mut sources_file = get_sources_config_file()?;
     sources_file.write_all(&toml::to_string_pretty(sources_v).unwrap().into_bytes())?;
-    sources_file.sync_all();
+    sources_file.sync_all()?;
     Ok(())
 }
