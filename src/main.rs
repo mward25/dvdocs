@@ -22,6 +22,13 @@ enum Commands {
         #[arg(short, long)]
         name: Option<String>,
     },
+    #[command(about = "Opens a documentation sources page")]
+    Open {
+        /// Name of source
+        name: Option<String>,
+        /// path-to-page from root-of-source
+        page_name: Option<String>,
+    },
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -37,7 +44,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 //@TODO Better error type
                 return Err("Error! URL cannot be none!".into());
             }
-            eprintln!("Adding yet to be implemented!");
             let url = url.clone().unwrap();
             // @TODO Config Writing
             // NOTE: Deviating from original spec: All sources now will be stored in
@@ -46,11 +52,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             // 1. load config
             let mut sources_list = config::sources::read_sources()?;
             let source_name = name.clone().unwrap_or_else(|| url.clone());
-            sources_list.add_source(source_name, Url::from_str(&url).unwrap())?;
             // 2. add source
-            eprintln!("Added source!");
+            sources_list.add_source(source_name, Url::from_str(&url).unwrap())?;
             // 3. write config
-            eprintln!("Added source!");
             sources::write_sources(&sources_list)?;
         }
     }
