@@ -1,4 +1,5 @@
 mod config;
+mod index;
 
 use std::str::FromStr;
 
@@ -44,7 +45,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 //@TODO Better error type
                 return Err("Error! URL cannot be none!".into());
             }
-            let url = url.clone().unwrap();
+            let mut url = url.clone().unwrap();
+            if !url.contains(":") {
+                url = "file://".to_string() + &url;
+            }
             // @TODO Config Writing
             // NOTE: Deviating from original spec: All sources now will be stored in
             // CONFIG_PATH/dvdoc/sources.toml
@@ -71,7 +75,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             }
             let name = name.clone().unwrap();
             let mut sources_list = config::sources::read_sources()?;
-            sources_list.index_source(name)?;
+            let source = sources_list.get_source(&name)?;
+            index::index_source(name, source.url)?;
+            // if !sources_list.has_source(&name) {
+            //     // Just updates config
+            //     sources_list.index_source(name)?;
+            // } else {
+            //     return Err("No source found!".into());
+            // }
             sources::write_sources(&sources_list)?;
         }
     }

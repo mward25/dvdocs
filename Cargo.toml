@@ -11,3 +11,8 @@ toml = "1.1.8"
 url = { version = "2.5.8", features = ["serde"] }
 open = "5"
 tantivy = "0.26"
+sanitize-filename = "0.6.0"
+thiserror = "2.0.21"
+readable-rs = "0.2.3"
+glob = "0.3.4"
+html2text = "0.17.4"

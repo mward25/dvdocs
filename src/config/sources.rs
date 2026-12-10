@@ -29,11 +29,11 @@ impl std::fmt::Display for SourcesError {
 }
 impl std::error::Error for SourcesError {}
 
-#[derive(Serialize, Deserialize)]
+#[derive(Serialize, Deserialize, Clone)]
 pub struct Source {
     /// Location
-    url: Url,
-    indexed: Option<bool>,
+    pub url: Url,
+    pub indexed: Option<bool>,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -81,14 +81,18 @@ impl Sources {
             Err(SourcesError::NotFound(name.to_string()))
         }
     }
-    //@TODO: Plan is: For now, implement indexing here, but eventually, opening &
-    //indexing will be moved to a separate function in another module, that module will
-    //just take in this config as an arg.
     pub fn index_source(&mut self, name: String) -> Result<(), SourcesError> {
         if self.has_source(&name) {
             self.sources.get_mut(&name).unwrap().indexed = Some(true);
-            //@TODO Implement indexer (probably in a separate file) and trigger indexer.
             Ok(())
+        } else {
+            Err(SourcesError::NotFound(name.to_string()))
+        }
+    }
+    ///NOTE: Returns copy.
+    pub fn get_source(&self, name: &String) -> Result<Source, SourcesError> {
+        if self.has_source(&name) {
+            Ok(self.sources[name].clone())
         } else {
             Err(SourcesError::NotFound(name.to_string()))
         }

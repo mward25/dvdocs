@@ -9,5 +9,5 @@ pub struct Source {
 #[derive(Serialize, Deserialize)]
 pub struct Sources {
     // Vector<Source>
-    sources: Vec<Source>
+    sources: HashMap<String, Source>
 }
