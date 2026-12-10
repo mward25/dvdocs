@@ -16,3 +16,5 @@ thiserror = "2.0.21"
 readable-rs = "0.2.3"
 glob = "0.3.4"
 html2text = "0.17.4"
+spider =  { version = "2.54.9", features = ["regex"]}
+regex = "1.13.2"

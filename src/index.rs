@@ -5,6 +5,7 @@ use std::{
 };
 
 use readable_rs::ExtractOptions;
+use spider::{compact_str::CompactString, tokio};
 use tantivy::{
     doc,
     schema::{Field, STORED, Schema, TEXT},
@@ -19,6 +20,8 @@ use crate::config::utils::get_dvdocs_cache_dir;
 pub enum IndexError {
     #[error("Unkown: {0}")]
     UnkownErr(String),
+    #[error("No Pages Found: {0}")]
+    NoPages(String),
     #[error(transparent)]
     Io(#[from] io::Error),
     #[error(transparent)]
@@ -127,7 +130,65 @@ pub fn index_source(name: String, source_url: Url) -> Result<(), IndexError> {
         }
         index_writer.commit()?;
     } else if source_url.scheme() == "http" || source_url.scheme() == "https" {
-        // Crawl website
+        // Crawl website and index pages as they arrive
+        let mut website = spider::website::Website::new(&source_url.to_string());
+        let host = source_url.host_str().unwrap_or("");
+        let path = source_url.path();
+        let pattern = format!("^.*{}{}.*$", regex::escape(host), regex::escape(path));
+        println!("Pattern: {}", pattern);
+        website
+            .configuration
+            .with_whitelist_url(Some(vec![CompactString::from(pattern)]));
+        // website.configuration.with_depth(32);
+        // website.configuration.with_limit(10_000);
+        // website.configuration.with_respect_robots_txt(false);
+        let mut rx = website.subscribe(10_000);
+
+        let rt = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()?;
+        rt.block_on(async {
+            // Run the crawl in the background so rx can drain pages as they are produced
+            let crawl = tokio::spawn(async move { website.crawl().await });
+
+            loop {
+                match rx.recv().await {
+                    Ok(page) => {
+                        let page_url = page.get_url();
+                        let html = page.get_html();
+                        let product = readable_rs::extract(
+                            &html,
+                            source_url.as_str(),
+                            ExtractOptions::default(),
+                        );
+                        let body_contents = html2text::from_read(html.as_bytes(), 50)?;
+                        index_writer.delete_term(tantivy::Term::from_field_text(url, page_url));
+                        index_writer.add_document(doc!(
+                            source => name.clone(),
+                            url => page_url,
+                            title => product.title,
+                            body => body_contents
+                        ))?;
+                        eprintln!("Indexed {}, {}", name, page_url);
+                    }
+                    Err(tokio::sync::broadcast::error::RecvError::Lagged(n)) => {
+                        eprintln!("Warning: lagged behind by {} pages", n);
+                        continue;
+                    }
+                    Err(tokio::sync::broadcast::error::RecvError::Closed) => {
+                        eprintln!("Channel closed, crawl finished.");
+                        break;
+                    }
+                }
+            }
+
+            // Ensure the crawl has fully finished before committing
+            crawl
+                .await
+                .map_err(|e| IndexError::UnkownErr(e.to_string()))?;
+            index_writer.commit()?;
+            Ok::<(), IndexError>(())
+        })?;
     }
     Ok(())
 }
