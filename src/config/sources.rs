@@ -29,10 +29,11 @@ impl std::fmt::Display for SourcesError {
 }
 impl std::error::Error for SourcesError {}
 
-#[derive(Serialize, Deserialize)]
+#[derive(Serialize, Deserialize, Clone)]
 pub struct Source {
     /// Location
-    url: Url,
+    pub url: Url,
+    pub indexed: Option<bool>,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -55,8 +56,13 @@ impl Sources {
         // if not found:
         if !self.has_source(&name) {
             //  - Add source
-            self.sources
-                .insert(name.to_string(), Source { url: url.clone() });
+            self.sources.insert(
+                name.to_string(),
+                Source {
+                    url: url.clone(),
+                    indexed: None,
+                },
+            );
             Ok(())
         } else {
             // if found:
@@ -64,13 +70,29 @@ impl Sources {
             Err(SourcesError::Duplicate(name.to_string()))
         }
     }
-    pub fn open_source(&mut self, name: String) -> Result<(), SourcesError> {
+    pub fn open_source(&self, name: String) -> Result<(), SourcesError> {
         if self.has_source(&name) {
             match open::that(self.sources[&name].url.to_string()) {
                 Ok(it) => it,
                 Err(err) => return Err(SourcesError::UknownErr(err.to_string())),
             };
             Ok(())
+        } else {
+            Err(SourcesError::NotFound(name.to_string()))
+        }
+    }
+    pub fn index_source(&mut self, name: String) -> Result<(), SourcesError> {
+        if self.has_source(&name) {
+            self.sources.get_mut(&name).unwrap().indexed = Some(true);
+            Ok(())
+        } else {
+            Err(SourcesError::NotFound(name.to_string()))
+        }
+    }
+    ///NOTE: Returns copy.
+    pub fn get_source(&self, name: &String) -> Result<Source, SourcesError> {
+        if self.has_source(&name) {
+            Ok(self.sources[name].clone())
         } else {
             Err(SourcesError::NotFound(name.to_string()))
         }

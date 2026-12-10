@@ -1,4 +1,5 @@
 mod config;
+mod index;
 
 use std::str::FromStr;
 
@@ -27,6 +28,8 @@ enum Commands {
         /// Name of source
         name: Option<String>,
     },
+    #[command(about = "Indexes a source")]
+    Index { name: Option<String> },
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -42,7 +45,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 //@TODO Better error type
                 return Err("Error! URL cannot be none!".into());
             }
-            let url = url.clone().unwrap();
+            let mut url = url.clone().unwrap();
+            if !url.contains(":") {
+                url = "file://".to_string() + &url;
+            }
             // @TODO Config Writing
             // NOTE: Deviating from original spec: All sources now will be stored in
             // CONFIG_PATH/dvdoc/sources.toml
@@ -61,6 +67,23 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             }
             let mut sources_list = config::sources::read_sources()?;
             sources_list.open_source(name.clone().unwrap())?;
+        }
+        Commands::Index { name } => {
+            if name.is_none() {
+                //@TODO Maybe have index without any args re-index.
+                return Err("Name not specified!".into());
+            }
+            let name = name.clone().unwrap();
+            let mut sources_list = config::sources::read_sources()?;
+            let source = sources_list.get_source(&name)?;
+            index::index_source(name, source.url)?;
+            // if !sources_list.has_source(&name) {
+            //     // Just updates config
+            //     sources_list.index_source(name)?;
+            // } else {
+            //     return Err("No source found!".into());
+            // }
+            sources::write_sources(&sources_list)?;
         }
     }
     Ok(())
