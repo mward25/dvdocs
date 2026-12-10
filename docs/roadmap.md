@@ -7,7 +7,7 @@
 - [x] `add` source (to config file)
   - [x] `open` a source.
   - [ ] `index` an existing source
-      - [ ] Index writes to sources.toml under indexes.[source-slug]
-      - [ ] Index stored under `~/.cache/dvdoc/index/<source-name>`
+      - [x] Index writes to sources.toml under indexes.
+      - [x] Index stored under `~/.cache/dvdoc/index/`
       - [ ] `open` a page (depends on index to get page names)
   - [ ] `search` existing source
