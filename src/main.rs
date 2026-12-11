@@ -32,10 +32,16 @@ enum Commands {
     },
     #[command(about = "Indexes a source")]
     Index { name: Option<String> },
+    #[command(about = "Searches A source")]
+    Search {
+        query: String,
+        #[arg(short, long)]
+        name: Option<String>,
+    },
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    // Ensure necessary directories are created so we son't have to worry about 'em :D
+    // Ensure necessary directories are created so we don't have to worry about 'em :D
     config::utils::ensure_dvdoc_config_dir()?;
     config::sources::ensure_sources_config_file()?;
     // println!("Hello, world!");
@@ -90,6 +96,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             // Update config
             sources_list.flag_indexed(name)?;
             sources::write_sources(&sources_list)?;
+        }
+        Commands::Search { name, query } => {
+            let name = name;
+            let sources_list = config::sources::read_sources()?;
+            if name.is_some() {
+                // Verify the source exists
+                let _ = sources_list.get_source(&name.clone().unwrap())?;
+                index::search_source(&Some(name.to_owned().unwrap()), query)?;
+            } else {
+                index::search_source(&None, query)?;
+            }
         }
     }
     Ok(())

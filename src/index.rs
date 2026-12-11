@@ -4,13 +4,14 @@ use std::{
     path::PathBuf,
 };
 
+use comfy_table::Table;
 use readable_rs::ExtractOptions;
 use spider::{compact_str::CompactString, tokio};
 use tantivy::{
     ReloadPolicy, TantivyDocument,
     collector::TopDocs,
     doc,
-    query::{BooleanQuery, Occur, TermQuery},
+    query::{BooleanQuery, Occur, QueryParser, QueryParserError, TermQuery},
     schema::{Field, IndexRecordOption, STORED, STRING, Schema, TEXT, Value},
 };
 use url::Url;
@@ -33,6 +34,8 @@ pub enum IndexError {
     HtmlToTextErr(#[from] html2text::Error),
     #[error(transparent)]
     TantivyOpenDirectoryError(#[from] tantivy::directory::error::OpenDirectoryError),
+    #[error(transparent)]
+    TantivyQueryParserError(#[from] QueryParserError),
 }
 
 // impl std::fmt::Display for IndexError {
@@ -89,7 +92,7 @@ pub fn index_source(name: String, source_url: Url) -> Result<(), IndexError> {
     let (source, url, title, page_index, body, schema) = make_scheme();
 
     let tantivy_dir = get_tantivy_dir(index_path)?;
-    let index = open_tantivy(schema, tantivy_dir)?;
+    let index = open_tantivy(&schema, tantivy_dir)?;
     let mut index_writer: tantivy::IndexWriter = index.writer(100_000_000)?;
     // let mut to_clean: Vec<tantivy::DocId>;
     if source_url.scheme() == "file" {
@@ -195,7 +198,7 @@ pub fn index_source(name: String, source_url: Url) -> Result<(), IndexError> {
 }
 
 fn open_tantivy(
-    schema: Schema,
+    schema: &Schema,
     tantivy_dir: tantivy::directory::MmapDirectory,
 ) -> Result<tantivy::Index, IndexError> {
     let index = tantivy::Index::open_or_create(tantivy_dir, schema.clone())?;
@@ -229,7 +232,7 @@ pub fn open_page(name: &str, page: &u32) -> Result<(), IndexError> {
     let index_path = get_index_path()?;
     let (source, url, _title, page_index, _body, schema) = make_scheme();
     let tantivy_dir = get_tantivy_dir(index_path)?;
-    let index = open_tantivy(schema, tantivy_dir)?;
+    let index = open_tantivy(&schema, tantivy_dir)?;
 
     let reader = index
         .reader_builder()
@@ -260,5 +263,60 @@ pub fn open_page(name: &str, page: &u32) -> Result<(), IndexError> {
         }
     }
 
+    Ok(())
+}
+pub fn search_source(name: &Option<String>, query: &str) -> Result<(), IndexError> {
+    ensure_index_path()?;
+    let index_path = get_index_path()?;
+    let (source, _url, title, _page_index, body, schema) = make_scheme();
+    let tantivy_dir = get_tantivy_dir(index_path)?;
+    let index = open_tantivy(&schema, tantivy_dir)?;
+
+    let reader = index
+        .reader_builder()
+        .reload_policy(ReloadPolicy::OnCommitWithDelay)
+        .try_into()?;
+    let searcher = reader.searcher();
+    let query_parser = QueryParser::for_index(&index, vec![title, body]);
+    let text_query = query_parser.parse_query(query)?;
+
+    let top_docs = if let Some(name) = name {
+        let source_term = tantivy::Term::from_field_text(source, name);
+        let source_query = TermQuery::new(source_term, IndexRecordOption::Basic);
+
+        let query = BooleanQuery::new(vec![
+            (Occur::Must, Box::new(source_query)),
+            (Occur::Must, Box::new(text_query)),
+        ]);
+
+        searcher.search(&query, &TopDocs::with_limit(20).order_by_score())?
+    } else {
+        searcher.search(&text_query, &TopDocs::with_limit(20).order_by_score())?
+    };
+
+    let mut table = Table::new();
+    table.set_header(vec!["page index", "title", "url", "source"]);
+    for (_score, doc_address) in top_docs.iter().rev() {
+        let retrieved_doc: TantivyDocument = searcher.doc(*doc_address)?;
+        let mut table_row: Vec<String> = Vec::new();
+        let mut i = 0;
+        for (_field, value) in retrieved_doc.field_values() {
+            if i < 4 {
+                let value_str = value.as_str();
+                if value_str.is_none() {
+                    return Err(IndexError::UnkownErr(
+                        "Schema is borked! page_index/source/title/url should be str.".into(),
+                    ));
+                }
+                table_row.push(value_str.unwrap().to_string());
+            } else {
+                return Err(IndexError::UnkownErr("Unhandled Field!".into()));
+            }
+            i += 1;
+        }
+        table_row.reverse();
+        table.add_row(table_row);
+    }
+    println!("{table}");
     Ok(())
 }
