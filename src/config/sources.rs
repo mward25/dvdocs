@@ -68,7 +68,7 @@ impl Sources {
             Err(SourcesError::Duplicate(name.to_string()))
         }
     }
-    pub fn index_source(&mut self, name: String) -> Result<(), SourcesError> {
+    pub fn flag_indexed(&mut self, name: String) -> Result<(), SourcesError> {
         if self.has_source(&name) {
             self.sources.get_mut(&name).unwrap().indexed = Some(true);
             Ok(())

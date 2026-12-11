@@ -73,14 +73,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let source = sources_list.get_source(&name)?;
             match page {
                 Some(page) => {
-                    index::open_page(&source, &name, &page)?;
+                    index::open_page(&name, &page)?;
                 }
                 None => {
                     index::open_source(&source)?;
                 }
             }
-            let mut sources_list = config::sources::read_sources()?;
-            // sources_list.open_source(name.clone().unwrap())?;
         }
         Commands::Index { name } => {
             if name.is_none() {
@@ -90,13 +88,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let name = name.clone().unwrap();
             let mut sources_list = config::sources::read_sources()?;
             let source = sources_list.get_source(&name)?;
-            index::index_source(name, source.url)?;
-            // if !sources_list.has_source(&name) {
-            //     // Just updates config
-            //     sources_list.index_source(name)?;
-            // } else {
-            //     return Err("No source found!".into());
-            // }
+            index::index_source(name.clone(), source.url)?;
+            // Update config
+            sources_list.flag_indexed(name)?;
             sources::write_sources(&sources_list)?;
         }
     }

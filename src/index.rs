@@ -225,10 +225,10 @@ pub fn open_source(source: &Source) -> Result<(), IndexError> {
     };
 }
 
-pub fn open_page(source: &Source, name: &String, page: &u32) -> Result<(), IndexError> {
+pub fn open_page(name: &String, page: &u32) -> Result<(), IndexError> {
     ensure_index_path()?;
     let index_path = get_index_path()?;
-    let (source, url, title, page_index, body, schema) = make_scheme();
+    let (source, url, _title, page_index, _body, schema) = make_scheme();
     let tantivy_dir = get_tantivy_dir(index_path)?;
     let index = open_tantivy(schema, tantivy_dir)?;
 
