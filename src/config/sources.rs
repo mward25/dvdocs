@@ -15,7 +15,6 @@ use super::utils;
 pub enum SourcesError {
     Duplicate(String), // source name already present
     NotFound(String),  // handy for later (remove/view)
-    UknownErr(String),
 }
 
 impl std::fmt::Display for SourcesError {
@@ -23,7 +22,6 @@ impl std::fmt::Display for SourcesError {
         match self {
             SourcesError::Duplicate(n) => write!(f, "source '{n}' already exists"),
             SourcesError::NotFound(n) => write!(f, "source '{n}' not found"),
-            SourcesError::UknownErr(n) => write!(f, "Err not handled '{n}'!"),
         }
     }
 }
