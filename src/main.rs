@@ -3,7 +3,7 @@ mod index;
 
 use std::str::FromStr;
 
-use clap::{Error, Parser, Subcommand, error::ErrorKind};
+use clap::{Parser, Subcommand};
 use url::Url;
 
 use crate::config::sources;
