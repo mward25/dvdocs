@@ -10,7 +10,6 @@ use spider::{compact_str::CompactString, tokio};
 use tantivy::{
     ReloadPolicy, TantivyDocument,
     collector::TopDocs,
-    doc,
     query::{BooleanQuery, Occur, QueryParser, QueryParserError, TermQuery},
     schema::{Field, IndexRecordOption, STORED, STRING, Schema, TEXT, Value},
 };
@@ -62,7 +61,16 @@ fn get_tantivy_dir(index_path: PathBuf) -> Result<tantivy::directory::MmapDirect
     Ok(tantivy_dir)
 }
 
-fn make_scheme() -> (Field, Field, Field, Field, Field, Schema) {
+pub struct SchemaFields {
+    pub source: Field,
+    pub url: Field,
+    pub title: Field,
+    pub page_index: Field,
+    pub body: Field,
+    pub schema: Schema,
+}
+
+fn make_schema() -> SchemaFields {
     let mut schema_builder = Schema::builder();
     let source = schema_builder.add_text_field("source", STRING | STORED);
     let url = schema_builder.add_text_field("url", STRING | STORED);
@@ -70,7 +78,14 @@ fn make_scheme() -> (Field, Field, Field, Field, Field, Schema) {
     let page_index = schema_builder.add_text_field("page_index", STRING | STORED);
     let body = schema_builder.add_text_field("body", TEXT);
     let schema = schema_builder.build();
-    (source, url, title, page_index, body, schema)
+    SchemaFields {
+        source,
+        url,
+        title,
+        page_index,
+        body,
+        schema,
+    }
 }
 pub fn open_source(source: &Source) -> Result<(), IndexError> {
     match open::that(source.url.to_string()) {
@@ -82,9 +97,9 @@ pub fn open_source(source: &Source) -> Result<(), IndexError> {
 pub fn open_page(name: &str, page: &u32) -> Result<(), IndexError> {
     ensure_index_path()?;
     let index_path = get_index_path()?;
-    let (source, url, _title, page_index, _body, schema) = make_scheme();
+    let fields = make_schema();
     let tantivy_dir = get_tantivy_dir(index_path)?;
-    let index = open_tantivy(&schema, tantivy_dir)?;
+    let index = open_tantivy(&fields.schema, tantivy_dir)?;
 
     let reader = index
         .reader_builder()
@@ -92,9 +107,9 @@ pub fn open_page(name: &str, page: &u32) -> Result<(), IndexError> {
         .try_into()?;
     let searcher = reader.searcher();
 
-    let page_term = tantivy::Term::from_field_text(page_index, &page.to_string());
+    let page_term = tantivy::Term::from_field_text(fields.page_index, &page.to_string());
     let page_query = TermQuery::new(page_term, IndexRecordOption::Basic);
-    let source_term = tantivy::Term::from_field_text(source, name);
+    let source_term = tantivy::Term::from_field_text(fields.source, name);
     let source_query = TermQuery::new(source_term, IndexRecordOption::Basic);
 
     let query = BooleanQuery::new(vec![
@@ -106,7 +121,7 @@ pub fn open_page(name: &str, page: &u32) -> Result<(), IndexError> {
     if let Some((_score, doc_address)) = top_doc.into_iter().next() {
         let doc: TantivyDocument = searcher.doc(doc_address)?;
         let new_url: &str = doc
-            .get_first(url)
+            .get_first(fields.url)
             .and_then(|v| v.as_str())
             .ok_or_else(|| IndexError::UnkownErr("No URL Found!".into()))?;
         match open::that(new_url) {
@@ -120,20 +135,20 @@ pub fn open_page(name: &str, page: &u32) -> Result<(), IndexError> {
 pub fn search_source(name: &Option<String>, query: &str) -> Result<(), IndexError> {
     ensure_index_path()?;
     let index_path = get_index_path()?;
-    let (source, _url, title, _page_index, body, schema) = make_scheme();
+    let fields = make_schema();
     let tantivy_dir = get_tantivy_dir(index_path)?;
-    let index = open_tantivy(&schema, tantivy_dir)?;
+    let index = open_tantivy(&fields.schema, tantivy_dir)?;
 
     let reader = index
         .reader_builder()
         .reload_policy(ReloadPolicy::OnCommitWithDelay)
         .try_into()?;
     let searcher = reader.searcher();
-    let query_parser = QueryParser::for_index(&index, vec![title, body]);
+    let query_parser = QueryParser::for_index(&index, vec![fields.title, fields.body]);
     let text_query = query_parser.parse_query(query)?;
 
     let top_docs = if let Some(name) = name {
-        let source_term = tantivy::Term::from_field_text(source, name);
+        let source_term = tantivy::Term::from_field_text(fields.source, name);
         let source_query = TermQuery::new(source_term, IndexRecordOption::Basic);
 
         let query = BooleanQuery::new(vec![
@@ -176,11 +191,7 @@ pub fn search_source(name: &Option<String>, query: &str) -> Result<(), IndexErro
 fn index_website(
     name: String,
     source_url: Url,
-    source: Field,
-    url: Field,
-    title: Field,
-    page_index: Field,
-    body: Field,
+    fields: &SchemaFields,
     mut index_writer: tantivy::IndexWriter,
 ) -> Result<(), IndexError> {
     let mut website = spider::website::Website::new(source_url.as_ref());
@@ -207,11 +218,7 @@ fn index_website(
                     index_page(
                         &name,
                         &source_url,
-                        source,
-                        url,
-                        title,
-                        page_index,
-                        body,
+                        fields,
                         &index_writer,
                         page_count,
                         page_url,
@@ -244,11 +251,7 @@ fn index_website(
 fn index_page(
     name: &String,
     source_url: &Url,
-    source: Field,
-    url: Field,
-    title: Field,
-    page_index: Field,
-    body: Field,
+    fields: &SchemaFields,
     index_writer: &tantivy::IndexWriter,
     page_count: i32,
     page_url: &str,
@@ -256,25 +259,23 @@ fn index_page(
 ) -> Result<(), IndexError> {
     let product = readable_rs::extract(&html, source_url.as_str(), ExtractOptions::default());
     let body_contents = html2text::from_read(html.as_bytes(), 50)?;
-    index_writer.delete_term(tantivy::Term::from_field_text(url, page_url));
-    index_writer.add_document(doc!(
-        source => name.clone(),
-        url => page_url,
-        title => product.title,
-        body => body_contents,
-        page_index => page_count.to_string(),
-    ))?;
+    index_writer.delete_term(tantivy::Term::from_field_text(fields.url, page_url));
+
+    let mut doc = TantivyDocument::default();
+    doc.add_field_value(fields.source, name.as_str());
+    doc.add_field_value(fields.url, page_url);
+    doc.add_field_value(fields.title, product.title.as_str());
+    doc.add_field_value(fields.body, body_contents.as_str());
+    doc.add_field_value(fields.page_index, page_count.to_string().as_str());
+    index_writer.add_document(doc)?;
+
     Ok(())
 }
 
 fn index_file(
     name: &String,
     source_url: &Url,
-    source: Field,
-    url: Field,
-    title: Field,
-    page_index: Field,
-    body: Field,
+    fields: &SchemaFields,
     index_writer: &tantivy::IndexWriter,
 ) -> Result<(), IndexError> {
     let mut page_count = 0;
@@ -290,11 +291,7 @@ fn index_file(
                     index_page(
                         &name,
                         &source_url,
-                        source,
-                        url,
-                        title,
-                        page_index,
-                        body,
+                        fields,
                         &index_writer,
                         page_count,
                         &path_str,
@@ -314,34 +311,16 @@ pub fn index_source(name: String, source_url: Url) -> Result<(), IndexError> {
     ensure_index_path()?;
     let index_path = get_index_path()?;
 
-    let (source, url, title, page_index, body, schema) = make_scheme();
+    let fields = make_schema();
 
     let tantivy_dir = get_tantivy_dir(index_path)?;
-    let index = open_tantivy(&schema, tantivy_dir)?;
+    let index = open_tantivy(&fields.schema, tantivy_dir)?;
     let mut index_writer: tantivy::IndexWriter = index.writer(100_000_000)?;
     if source_url.scheme() == "file" {
-        index_file(
-            &name,
-            &source_url,
-            source,
-            url,
-            title,
-            page_index,
-            body,
-            &index_writer,
-        )?;
+        index_file(&name, &source_url, &fields, &index_writer)?;
         index_writer.commit()?;
     } else if source_url.scheme() == "http" || source_url.scheme() == "https" {
-        index_website(
-            name,
-            source_url,
-            source,
-            url,
-            title,
-            page_index,
-            body,
-            index_writer,
-        )?;
+        index_website(name, source_url, &fields, index_writer)?;
     }
     Ok(())
 }
