@@ -188,6 +188,30 @@ pub fn search_source(name: &Option<String>, query: &str) -> Result<(), IndexErro
     Ok(())
 }
 
+fn index_page(
+    name: &String,
+    source_url: &Url,
+    fields: &SchemaFields,
+    index_writer: &tantivy::IndexWriter,
+    page_count: i32,
+    page_url: &str,
+    html: String,
+) -> Result<(), IndexError> {
+    let product = readable_rs::extract(&html, source_url.as_str(), ExtractOptions::default());
+    let body_contents = html2text::from_read(html.as_bytes(), 50)?;
+    index_writer.delete_term(tantivy::Term::from_field_text(fields.url, page_url));
+
+    let mut doc = TantivyDocument::default();
+    doc.add_field_value(fields.source, name.as_str());
+    doc.add_field_value(fields.url, page_url);
+    doc.add_field_value(fields.title, product.title.as_str());
+    doc.add_field_value(fields.body, body_contents.as_str());
+    doc.add_field_value(fields.page_index, page_count.to_string().as_str());
+    index_writer.add_document(doc)?;
+
+    Ok(())
+}
+
 fn index_website(
     name: String,
     source_url: Url,
@@ -245,30 +269,6 @@ fn index_website(
         index_writer.commit()?;
         Ok::<(), IndexError>(())
     })?;
-    Ok(())
-}
-
-fn index_page(
-    name: &String,
-    source_url: &Url,
-    fields: &SchemaFields,
-    index_writer: &tantivy::IndexWriter,
-    page_count: i32,
-    page_url: &str,
-    html: String,
-) -> Result<(), IndexError> {
-    let product = readable_rs::extract(&html, source_url.as_str(), ExtractOptions::default());
-    let body_contents = html2text::from_read(html.as_bytes(), 50)?;
-    index_writer.delete_term(tantivy::Term::from_field_text(fields.url, page_url));
-
-    let mut doc = TantivyDocument::default();
-    doc.add_field_value(fields.source, name.as_str());
-    doc.add_field_value(fields.url, page_url);
-    doc.add_field_value(fields.title, product.title.as_str());
-    doc.add_field_value(fields.body, body_contents.as_str());
-    doc.add_field_value(fields.page_index, page_count.to_string().as_str());
-    index_writer.add_document(doc)?;
-
     Ok(())
 }
 
