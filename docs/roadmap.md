@@ -2,7 +2,7 @@
 
 ## CLI Story
 
-- [ ] The user can use `dvdoc` to add, view, and open sources.
+- [x] The user can use `dvdoc` to add, view, and open sources.
 
 - [x] `add` source (to config file)
   - [x] `open` a source.
@@ -10,4 +10,4 @@
       - [x] Index writes to sources.toml under indexes.
       - [x] Index stored under `~/.cache/dvdoc/index/`
       - [x] `open` a page (depends on index to get page names)
-  - [ ] `search` existing source
+  - [x] `search` existing source
