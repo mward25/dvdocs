@@ -220,7 +220,7 @@ fn make_scheme() -> (Field, Field, Field, Field, Field, Schema) {
 }
 pub fn open_source(source: &Source) -> Result<(), IndexError> {
     match open::that(source.url.to_string()) {
-        Ok(it) => return Ok(it),
+        Ok(it) => Ok(it),
         Err(err) => Err(IndexError::UnkownErr(err.to_string())),
     }
 }
