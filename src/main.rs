@@ -44,7 +44,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Ensure necessary directories are created so we don't have to worry about 'em :D
     config::utils::ensure_dvdoc_config_dir()?;
     config::sources::ensure_sources_config_file()?;
-    // println!("Hello, world!");
     let cli = Cli::parse();
 
     match &cli.command {
@@ -69,9 +68,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             sources::write_sources(&sources_list)?;
         }
         Commands::Open { name, page } => {
-            // if name.is_none() {
-            //     return Err("Name cannot be none!".into());
-            // }
             let sources_list = config::sources::read_sources()?;
             let name = name.clone();
             let source = sources_list.get_source(&name)?;

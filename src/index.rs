@@ -38,40 +38,6 @@ pub enum IndexError {
     TantivyQueryParserError(#[from] QueryParserError),
 }
 
-// impl std::fmt::Display for IndexError {
-//     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-//         match self {
-//             IndexError::UnkownErr(n) => write!(f, "Err not handled '{n}'!"),
-//         }
-//     }
-// }
-// impl std::error::Error for IndexError {}
-
-// struct IndexSchema {
-//     schema: Schema,
-//     source: Field,
-//     url: Field,
-//     title: Field,
-//     body: Field,
-// }
-
-// fn get_schema() -> IndexSchema {
-//     let mut schema_builder = Schema::builder();
-//     let source = schema_builder.add_text_field("source", TEXT | STORED);
-//     let url = schema_builder.add_text_field("url", TEXT | STORED);
-//     let title = schema_builder.add_text_field("title", TEXT | STORED);
-//     let body = schema_builder.add_text_field("body", TEXT);
-//     let schema = schema_builder.build();
-//
-//     IndexSchema {
-//         schema: schema,
-//         source: source,
-//         url: url,
-//         title: title,
-//         body: body
-//     }
-// }
-
 fn ensure_index_path() -> Result<(), io::Error> {
     let index_path = get_index_path()?;
     fs::create_dir_all(index_path)?;
@@ -92,7 +58,6 @@ pub fn index_source(name: String, source_url: Url) -> Result<(), IndexError> {
     let tantivy_dir = get_tantivy_dir(index_path)?;
     let index = open_tantivy(&schema, tantivy_dir)?;
     let mut index_writer: tantivy::IndexWriter = index.writer(100_000_000)?;
-    // let mut to_clean: Vec<tantivy::DocId>;
     if source_url.scheme() == "file" {
         let mut page_count = 0;
         // Walk directory at file
@@ -138,9 +103,6 @@ pub fn index_source(name: String, source_url: Url) -> Result<(), IndexError> {
         website
             .configuration
             .with_whitelist_url(Some(vec![CompactString::from(pattern)]));
-        // website.configuration.with_depth(32);
-        // website.configuration.with_limit(10_000);
-        // website.configuration.with_respect_robots_txt(false);
         let mut rx = website.subscribe(10_000);
 
         let rt = tokio::runtime::Builder::new_current_thread()
