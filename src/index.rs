@@ -166,8 +166,7 @@ pub fn search_source(name: &Option<String>, query: &str) -> Result<(), IndexErro
     for (_score, doc_address) in top_docs.iter().rev() {
         let retrieved_doc: TantivyDocument = searcher.doc(*doc_address)?;
         let mut table_row: Vec<String> = Vec::new();
-        let mut i = 0;
-        for (_field, value) in retrieved_doc.field_values() {
+        for (i, (_field, value)) in retrieved_doc.field_values().enumerate() {
             if i < 4 {
                 let value_str = value.as_str();
                 if value_str.is_none() {
@@ -179,7 +178,6 @@ pub fn search_source(name: &Option<String>, query: &str) -> Result<(), IndexErro
             } else {
                 return Err(IndexError::UnkownErr("Unhandled Field!".into()));
             }
-            i += 1;
         }
         table_row.reverse();
         table.add_row(table_row);
@@ -189,7 +187,7 @@ pub fn search_source(name: &Option<String>, query: &str) -> Result<(), IndexErro
 }
 
 fn index_page(
-    name: &String,
+    name: &str,
     source_url: &Url,
     fields: &SchemaFields,
     index_writer: &tantivy::IndexWriter,
@@ -202,7 +200,7 @@ fn index_page(
     index_writer.delete_term(tantivy::Term::from_field_text(fields.url, page_url));
 
     let mut doc = TantivyDocument::default();
-    doc.add_field_value(fields.source, name.as_str());
+    doc.add_field_value(fields.source, name);
     doc.add_field_value(fields.url, page_url);
     doc.add_field_value(fields.title, product.title.as_str());
     doc.add_field_value(fields.body, body_contents.as_str());
@@ -273,7 +271,7 @@ fn index_website(
 }
 
 fn index_file(
-    name: &String,
+    name: &str,
     source_url: &Url,
     fields: &SchemaFields,
     index_writer: &tantivy::IndexWriter,

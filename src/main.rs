@@ -94,7 +94,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             sources::write_sources(&sources_list)?;
         }
         Commands::Search { name, query } => {
-            let name = name;
             let sources_list = config::sources::read_sources()?;
             if name.is_some() {
                 // Verify the source exists
