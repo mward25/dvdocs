@@ -49,114 +49,6 @@ fn get_index_path() -> io::Result<PathBuf> {
     Ok(cache_path)
 }
 
-pub fn index_source(name: String, source_url: Url) -> Result<(), IndexError> {
-    ensure_index_path()?;
-    let index_path = get_index_path()?;
-
-    let (source, url, title, page_index, body, schema) = make_scheme();
-
-    let tantivy_dir = get_tantivy_dir(index_path)?;
-    let index = open_tantivy(&schema, tantivy_dir)?;
-    let mut index_writer: tantivy::IndexWriter = index.writer(100_000_000)?;
-    if source_url.scheme() == "file" {
-        let mut page_count = 0;
-        // Walk directory at file
-        for entry in glob((source_url.path().to_string() + "/**/*.html").as_str())
-            .expect("Failed to read glob pattern")
-        {
-            match entry {
-                Ok(path) => {
-                    println!("Indexing '{}'", path.display());
-                    let path_str = path.clone().into_string().expect("Path should convert");
-                    let file_string = fs::read_to_string(path)?;
-                    let product = readable_rs::extract(
-                        &file_string,
-                        source_url.as_str(),
-                        ExtractOptions::default(),
-                    );
-                    let body_contents = html2text::from_read(file_string.as_bytes(), 50)?;
-                    // Remove old src
-                    index_writer
-                        .delete_term(tantivy::Term::from_field_text(url, path_str.as_str()));
-                    index_writer.add_document(doc!(
-                        source => name,
-                        url => path_str,
-                        title => product.title,
-                        body => body_contents,
-                        page_index => page_count.to_string(),
-                    ))?;
-                    page_count += 1;
-                }
-                Err(err) => {
-                    return Err(IndexError::UnkownErr(err.to_string()));
-                }
-            }
-        }
-        index_writer.commit()?;
-    } else if source_url.scheme() == "http" || source_url.scheme() == "https" {
-        // Crawl website and index pages as they arrive
-        let mut website = spider::website::Website::new(source_url.as_ref());
-        let host = source_url.host_str().unwrap_or("");
-        let path = source_url.path();
-        let pattern = format!("^.*{}{}.*$", regex::escape(host), regex::escape(path));
-        println!("Pattern: {}", pattern);
-        website
-            .configuration
-            .with_whitelist_url(Some(vec![CompactString::from(pattern)]));
-        let mut rx = website.subscribe(10_000);
-
-        let rt = tokio::runtime::Builder::new_current_thread()
-            .enable_all()
-            .build()?;
-        rt.block_on(async {
-            // Run the crawl in the background so rx can drain pages as they are produced
-            let crawl = tokio::spawn(async move { website.crawl().await });
-
-            let mut page_count = 0;
-            loop {
-                match rx.recv().await {
-                    Ok(page) => {
-                        let page_url = page.get_url();
-                        let html = page.get_html();
-                        let product = readable_rs::extract(
-                            &html,
-                            source_url.as_str(),
-                            ExtractOptions::default(),
-                        );
-                        let body_contents = html2text::from_read(html.as_bytes(), 50)?;
-                        index_writer.delete_term(tantivy::Term::from_field_text(url, page_url));
-                        index_writer.add_document(doc!(
-                            source => name.clone(),
-                            url => page_url,
-                            title => product.title,
-                            body => body_contents,
-                            page_index => page_count.to_string(),
-                        ))?;
-                        eprintln!("Indexed {}, {}", name, page_url);
-                        page_count += 1;
-                    }
-                    Err(tokio::sync::broadcast::error::RecvError::Lagged(n)) => {
-                        eprintln!("Warning: lagged behind by {} pages", n);
-                        continue;
-                    }
-                    Err(tokio::sync::broadcast::error::RecvError::Closed) => {
-                        eprintln!("Channel closed, crawl finished.");
-                        break;
-                    }
-                }
-            }
-
-            // Ensure the crawl has fully finished before committing
-            crawl
-                .await
-                .map_err(|e| IndexError::UnkownErr(e.to_string()))?;
-            index_writer.commit()?;
-            Ok::<(), IndexError>(())
-        })?;
-    }
-    Ok(())
-}
-
 fn open_tantivy(
     schema: &Schema,
     tantivy_dir: tantivy::directory::MmapDirectory,
@@ -278,5 +170,178 @@ pub fn search_source(name: &Option<String>, query: &str) -> Result<(), IndexErro
         table.add_row(table_row);
     }
     println!("{table}");
+    Ok(())
+}
+
+fn index_website(
+    name: String,
+    source_url: Url,
+    source: Field,
+    url: Field,
+    title: Field,
+    page_index: Field,
+    body: Field,
+    mut index_writer: tantivy::IndexWriter,
+) -> Result<(), IndexError> {
+    let mut website = spider::website::Website::new(source_url.as_ref());
+    let host = source_url.host_str().unwrap_or("");
+    let path = source_url.path();
+    let pattern = format!("^.*{}{}.*$", regex::escape(host), regex::escape(path));
+    website
+        .configuration
+        .with_whitelist_url(Some(vec![CompactString::from(pattern)]));
+    let mut rx = website.subscribe(10_000);
+    let rt = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()?;
+    rt.block_on(async {
+        // Run the crawl in the background so rx can drain pages as they are produced
+        let crawl = tokio::spawn(async move { website.crawl().await });
+
+        let mut page_count = 0;
+        loop {
+            match rx.recv().await {
+                Ok(page) => {
+                    let page_url = page.get_url();
+                    let html = page.get_html();
+                    index_page(
+                        &name,
+                        &source_url,
+                        source,
+                        url,
+                        title,
+                        page_index,
+                        body,
+                        &index_writer,
+                        page_count,
+                        page_url,
+                        html,
+                    )?;
+                    eprintln!("Indexed {}, {}", name, page_url);
+                    page_count += 1;
+                }
+                Err(tokio::sync::broadcast::error::RecvError::Lagged(n)) => {
+                    eprintln!("Warning: lagged behind by {} pages", n);
+                    continue;
+                }
+                Err(tokio::sync::broadcast::error::RecvError::Closed) => {
+                    eprintln!("Channel closed, crawl finished.");
+                    break;
+                }
+            }
+        }
+
+        // Ensure the crawl has fully finished before committing
+        crawl
+            .await
+            .map_err(|e| IndexError::UnkownErr(e.to_string()))?;
+        index_writer.commit()?;
+        Ok::<(), IndexError>(())
+    })?;
+    Ok(())
+}
+
+fn index_page(
+    name: &String,
+    source_url: &Url,
+    source: Field,
+    url: Field,
+    title: Field,
+    page_index: Field,
+    body: Field,
+    index_writer: &tantivy::IndexWriter,
+    page_count: i32,
+    page_url: &str,
+    html: String,
+) -> Result<(), IndexError> {
+    let product = readable_rs::extract(&html, source_url.as_str(), ExtractOptions::default());
+    let body_contents = html2text::from_read(html.as_bytes(), 50)?;
+    index_writer.delete_term(tantivy::Term::from_field_text(url, page_url));
+    index_writer.add_document(doc!(
+        source => name.clone(),
+        url => page_url,
+        title => product.title,
+        body => body_contents,
+        page_index => page_count.to_string(),
+    ))?;
+    Ok(())
+}
+
+fn index_file(
+    name: &String,
+    source_url: &Url,
+    source: Field,
+    url: Field,
+    title: Field,
+    page_index: Field,
+    body: Field,
+    index_writer: &tantivy::IndexWriter,
+) -> Result<(), IndexError> {
+    let mut page_count = 0;
+    Ok(
+        for entry in glob((source_url.path().to_string() + "/**/*.html").as_str())
+            .expect("Failed to read glob pattern")
+        {
+            match entry {
+                Ok(path) => {
+                    eprintln!("Indexing '{}'", path.display());
+                    let path_str = path.clone().into_string().expect("Path should convert");
+                    let file_string = fs::read_to_string(path)?;
+                    index_page(
+                        &name,
+                        &source_url,
+                        source,
+                        url,
+                        title,
+                        page_index,
+                        body,
+                        &index_writer,
+                        page_count,
+                        &path_str,
+                        file_string,
+                    )?;
+                    page_count += 1;
+                }
+                Err(err) => {
+                    return Err(IndexError::UnkownErr(err.to_string()));
+                }
+            }
+        },
+    )
+}
+
+pub fn index_source(name: String, source_url: Url) -> Result<(), IndexError> {
+    ensure_index_path()?;
+    let index_path = get_index_path()?;
+
+    let (source, url, title, page_index, body, schema) = make_scheme();
+
+    let tantivy_dir = get_tantivy_dir(index_path)?;
+    let index = open_tantivy(&schema, tantivy_dir)?;
+    let mut index_writer: tantivy::IndexWriter = index.writer(100_000_000)?;
+    if source_url.scheme() == "file" {
+        index_file(
+            &name,
+            &source_url,
+            source,
+            url,
+            title,
+            page_index,
+            body,
+            &index_writer,
+        )?;
+        index_writer.commit()?;
+    } else if source_url.scheme() == "http" || source_url.scheme() == "https" {
+        index_website(
+            name,
+            source_url,
+            source,
+            url,
+            title,
+            page_index,
+            body,
+            index_writer,
+        )?;
+    }
     Ok(())
 }
