@@ -23,8 +23,6 @@ use crate::config::{sources::Source, utils::get_dvdocs_cache_dir};
 pub enum IndexError {
     #[error("Unkown: {0}")]
     UnkownErr(String),
-    #[error("No Pages Found: {0}")]
-    NoPages(String),
     #[error(transparent)]
     Io(#[from] io::Error),
     #[error(transparent)]
@@ -71,12 +69,12 @@ pub enum IndexError {
 //     }
 // }
 
-fn ensure_index_path(name: &String) -> Result<(), io::Error> {
-    let index_path = get_index_path(name)?;
+fn ensure_index_path() -> Result<(), io::Error> {
+    let index_path = get_index_path()?;
     let _ = fs::create_dir_all(index_path)?;
     Ok(())
 }
-fn get_index_path(name: &String) -> io::Result<PathBuf> {
+fn get_index_path() -> io::Result<PathBuf> {
     let cache_path = get_dvdocs_cache_dir()?;
     let cache_path = cache_path.join("index");
     Ok(cache_path)
@@ -85,8 +83,8 @@ fn get_index_path(name: &String) -> io::Result<PathBuf> {
 pub fn index_source(name: String, source_url: Url) -> Result<(), IndexError> {
     // I know the clone here is dumb, eventually, a const reference can be used. But not
     // today :D
-    ensure_index_path(&name)?;
-    let index_path = get_index_path(&name)?;
+    ensure_index_path()?;
+    let index_path = get_index_path()?;
 
     let (source, url, title, page_index, body, schema) = make_scheme();
 
@@ -228,8 +226,8 @@ pub fn open_source(source: &Source) -> Result<(), IndexError> {
 }
 
 pub fn open_page(source: &Source, name: &String, page: &u32) -> Result<(), IndexError> {
-    ensure_index_path(name)?;
-    let index_path = get_index_path(&name)?;
+    ensure_index_path()?;
+    let index_path = get_index_path()?;
     let (source, url, title, page_index, body, schema) = make_scheme();
     let tantivy_dir = get_tantivy_dir(index_path)?;
     let index = open_tantivy(schema, tantivy_dir)?;
