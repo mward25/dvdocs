@@ -19,6 +19,7 @@ enum Commands {
     ///@TODO Make it a url source
     #[command(about = "Add a documentation source")]
     Add {
+        //@TODO Check over these options and see if they really need to be optional.
         url: Option<String>,
         #[arg(short, long)]
         name: Option<String>,
@@ -26,7 +27,9 @@ enum Commands {
     #[command(about = "Opens a documentation sources page")]
     Open {
         /// Name of source
-        name: Option<String>,
+        name: String,
+        #[arg(short, long)]
+        page: Option<u32>,
     },
     #[command(about = "Indexes a source")]
     Index { name: Option<String> },
@@ -61,12 +64,23 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             // 3. write config
             sources::write_sources(&sources_list)?;
         }
-        Commands::Open { name } => {
-            if name.is_none() {
-                return Err("Name cannot be none!".into());
+        Commands::Open { name, page } => {
+            // if name.is_none() {
+            //     return Err("Name cannot be none!".into());
+            // }
+            let sources_list = config::sources::read_sources()?;
+            let name = name.clone();
+            let source = sources_list.get_source(&name)?;
+            match page {
+                Some(page) => {
+                    index::open_page(&source, &name, &page)?;
+                }
+                None => {
+                    index::open_source(&source)?;
+                }
             }
             let mut sources_list = config::sources::read_sources()?;
-            sources_list.open_source(name.clone().unwrap())?;
+            // sources_list.open_source(name.clone().unwrap())?;
         }
         Commands::Index { name } => {
             if name.is_none() {
