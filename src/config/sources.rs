@@ -47,7 +47,7 @@ impl Sources {
         }
     }
     pub fn has_source(&self, name: &str) -> bool {
-        self.sources.get(name).is_some()
+        self.sources.contains_key(name)
     }
     pub fn add_source(&mut self, name: String, url: Url) -> Result<(), SourcesError> {
         // Find name in sources.
@@ -91,6 +91,7 @@ pub fn ensure_sources_config_file() -> Result<(), io::Error> {
     fs::OpenOptions::new()
         .create(true)
         .write(true)
+        .truncate(false)
         .open(get_sources_config_file_path().unwrap())?;
     Ok(())
 }

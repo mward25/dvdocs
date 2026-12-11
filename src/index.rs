@@ -225,7 +225,7 @@ pub fn open_source(source: &Source) -> Result<(), IndexError> {
     }
 }
 
-pub fn open_page(name: &String, page: &u32) -> Result<(), IndexError> {
+pub fn open_page(name: &str, page: &u32) -> Result<(), IndexError> {
     ensure_index_path()?;
     let index_path = get_index_path()?;
     let (source, url, _title, page_index, _body, schema) = make_scheme();
