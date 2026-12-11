@@ -11,4 +11,77 @@ You should just be able to add the web-docs of whatever library/program you are 
 
 Dive docs is a simple cli documentation program that utilizes the documentation you already have!
 
+### Features
+
+#### Adding Docs
+
+Add docs from either local files with `dvdocs add <url>`
+where url is either `file://some-path-to-local-file`, or `http(s)://some-website/`. For convenience, you can add it with a name by using the `-n/--name` flag. If you do not specify a name, the name will be set to the contents of the url.
+
+### Indexing docs
+
+You can then build an index by running `dvdocs index <source name>`
+
+### Searching docs (must build index first)
+
+Run `dvdoc search <query>`, to filter by doc source, use the `-n/--name` flag.
+
+### Opening docs
+
+After you search, you will be provided with a list of pages and source names. You can use these to open the documentation source.
+
+i.e.:
+```
+dvdoc add -n tantivy 'https://docs.rs/tantivy/0.13.3/tantivy/'
+dvdoc index tantivy
+dvdoc search -n tantivy 'query'
++------------+-----------------------------------------+-------------------------------------------------------------------------+---------+
+| page index | title                                   | url                                                                     | source  |
++==========================================================================================================================================+
+| 17         | tantivy::fieldnorm - Rust               | https://docs.rs/tantivy/0.13.3/tantivy/fieldnorm/index.html             | tantivy |
+|------------+-----------------------------------------+-------------------------------------------------------------------------+---------|
+| 9          | tantivy::IndexWriter - Rust             | https://docs.rs/tantivy/0.13.3/tantivy/struct.IndexWriter.html          | tantivy |
+|------------+-----------------------------------------+-------------------------------------------------------------------------+---------|
+| 20         | tantivy::Score - Rust                   | https://docs.rs/tantivy/0.13.3/tantivy/type.Score.html                  | tantivy |
+|------------+-----------------------------------------+-------------------------------------------------------------------------+---------|
+| 4          | tantivy::SnippetGenerator - Rust        | https://docs.rs/tantivy/0.13.3/tantivy/struct.SnippetGenerator.html     | tantivy |
+|------------+-----------------------------------------+-------------------------------------------------------------------------+---------|
+| 33         | tantivy::Searcher - Rust                | https://docs.rs/tantivy/0.13.3/tantivy/struct.Searcher.html             | tantivy |
+|------------+-----------------------------------------+-------------------------------------------------------------------------+---------|
+| 13         | tantivy - Rust                          | https://docs.rs/tantivy/0.13.3/tantivy/index.html                       | tantivy |
+|------------+-----------------------------------------+-------------------------------------------------------------------------+---------|
+| 0          | tantivy - Rust                          | https://docs.rs/tantivy/0.13.3/tantivy/                                 | tantivy |
+|------------+-----------------------------------------+-------------------------------------------------------------------------+---------|
+| 22         | tantivy::collector - Rust               | https://docs.rs/tantivy/0.13.3/tantivy/collector/index.html             | tantivy |
+|------------+-----------------------------------------+-------------------------------------------------------------------------+---------|
+| 45         | tantivy::DocSet - Rust                  | https://docs.rs/tantivy/0.13.3/tantivy/trait.DocSet.html                | tantivy |
+|------------+-----------------------------------------+-------------------------------------------------------------------------+---------|
+| 37         | List of all items in this crate         | https://docs.rs/tantivy/0.13.3/tantivy/all.html                         | tantivy |
+|------------+-----------------------------------------+-------------------------------------------------------------------------+---------|
+| 123        | tantivy::query::Explanation - Rust      | https://docs.rs/tantivy/0.13.3/tantivy/query/struct.Explanation.html    | tantivy |
+|------------+-----------------------------------------+-------------------------------------------------------------------------+---------|
+| 171        | tantivy::query::Union - Rust            | https://docs.rs/tantivy/0.13.3/tantivy/query/struct.Union.html          | tantivy |
+|------------+-----------------------------------------+-------------------------------------------------------------------------+---------|
+| 63         | tantivy::query::ConstScorer - Rust      | https://docs.rs/tantivy/0.13.3/tantivy/query/struct.ConstScorer.html    | tantivy |
+|------------+-----------------------------------------+-------------------------------------------------------------------------+---------|
+| 66         | tantivy::query::AllScorer - Rust        | https://docs.rs/tantivy/0.13.3/tantivy/query/struct.AllScorer.html      | tantivy |
+|------------+-----------------------------------------+-------------------------------------------------------------------------+---------|
+| 160        | tantivy::query::AllWeight - Rust        | https://docs.rs/tantivy/0.13.3/tantivy/query/struct.AllWeight.html      | tantivy |
+|------------+-----------------------------------------+-------------------------------------------------------------------------+---------|
+| 187        | tantivy::query::TermQuery - Rust        | https://docs.rs/tantivy/0.13.3/tantivy/query/struct.TermQuery.html      | tantivy |
+|------------+-----------------------------------------+-------------------------------------------------------------------------+---------|
+| 103        | tantivy::query::BoostQuery - Rust       | https://docs.rs/tantivy/0.13.3/tantivy/query/struct.BoostQuery.html     | tantivy |
+|------------+-----------------------------------------+-------------------------------------------------------------------------+---------|
+| 82         | tantivy::query::QueryParserError - Rust | https://docs.rs/tantivy/0.13.3/tantivy/query/enum.QueryParserError.html | tantivy |
+|------------+-----------------------------------------+-------------------------------------------------------------------------+---------|
+| 3          | tantivy::query - Rust                   | https://docs.rs/tantivy/0.13.3/tantivy/query/index.html                 | tantivy |
+|------------+-----------------------------------------+-------------------------------------------------------------------------+---------|
+| 114        | tantivy::query::Query - Rust            | https://docs.rs/tantivy/0.13.3/tantivy/query/trait.Query.html           | tantivy |
++------------+-----------------------------------------+-------------------------------------------------------------------------+---------+
+# Now, pick one to open, for example, to open 'tantivy::query::Query - Rust', do:
+dvdoc open tantivy -p 114
+```
+
+## Visions for future
+
 Future versions will be able to download from other sources too!
