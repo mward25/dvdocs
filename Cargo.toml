@@ -8,13 +8,13 @@ repository="https://github.com/mward25/dvdocs"
 description="A simple cli documentation program that utilizes the documentation you already have"
 
 [dependencies]
-clap = { version = "4.6.7", features = ["derive"] }
+clap = { version = "4.6.10", features = ["derive"] }
 dirs = "7.0.0"
-serde = { version = "1.0.229", features = ["derive"] }
-toml = "1.1.8"
-url = { version = "2.5.8", features = ["serde"] }
+serde = { version = "1.0.230", features = ["derive"] }
+toml = "1.2.3"
+url = { version = "2.5.9", features = ["serde"] }
 open = "5"
-tantivy = "0.26"
+tantivy = "0.27"
 thiserror = "2.0.21"
 readable-rs = "0.2.3"
 glob = "0.3.4"
