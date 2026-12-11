@@ -84,8 +84,6 @@ fn get_index_path() -> io::Result<PathBuf> {
 }
 
 pub fn index_source(name: String, source_url: Url) -> Result<(), IndexError> {
-    // I know the clone here is dumb, eventually, a const reference can be used. But not
-    // today :D
     ensure_index_path()?;
     let index_path = get_index_path()?;
 
