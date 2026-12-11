@@ -279,32 +279,31 @@ fn index_file(
     index_writer: &tantivy::IndexWriter,
 ) -> Result<(), IndexError> {
     let mut page_count = 0;
-    Ok(
-        for entry in glob((source_url.path().to_string() + "/**/*.html").as_str())
-            .expect("Failed to read glob pattern")
-        {
-            match entry {
-                Ok(path) => {
-                    eprintln!("Indexing '{}'", path.display());
-                    let path_str = path.clone().into_string().expect("Path should convert");
-                    let file_string = fs::read_to_string(path)?;
-                    index_page(
-                        &name,
-                        &source_url,
-                        fields,
-                        &index_writer,
-                        page_count,
-                        &path_str,
-                        file_string,
-                    )?;
-                    page_count += 1;
-                }
-                Err(err) => {
-                    return Err(IndexError::UnkownErr(err.to_string()));
-                }
+    let _: () = for entry in glob((source_url.path().to_string() + "/**/*.html").as_str())
+        .expect("Failed to read glob pattern")
+    {
+        match entry {
+            Ok(path) => {
+                eprintln!("Indexing '{}'", path.display());
+                let path_str = path.clone().into_string().expect("Path should convert");
+                let file_string = fs::read_to_string(path)?;
+                index_page(
+                    name,
+                    source_url,
+                    fields,
+                    index_writer,
+                    page_count,
+                    &path_str,
+                    file_string,
+                )?;
+                page_count += 1;
             }
-        },
-    )
+            Err(err) => {
+                return Err(IndexError::UnkownErr(err.to_string()));
+            }
+        }
+    };
+    Ok(())
 }
 
 pub fn index_source(name: String, source_url: Url) -> Result<(), IndexError> {
