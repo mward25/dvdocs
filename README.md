@@ -3,32 +3,36 @@
 ## Vision
 
 Searching for documentation shouldn't be a hassle!
-It should be easy, and accessible from the cmdline.
+It should be easy, and accessible from the command line.
 Adding new sources of offline documentation shouldn't be hard either!
 You should just be able to add the web-docs of whatever library/program you are using.
 
 ## Currently,
 
-Dive docs is a simple cli documentation program that utilizes the documentation you already have!
+Dive docs is a simple CLI documentation program that utilizes the documentation you already have!
 
 ### Features
 
 #### Adding Docs
 
 Add docs from either local files with `dvdocs add <url>`
-where url is either `file://some-path-to-local-file`, or `http(s)://some-website/`. For convenience, you can add it with a name by using the `-n/--name` flag. If you do not specify a name, the name will be set to the contents of the url.
+where URL is either `file://some-path-to-local-file`, or
+`http(s)://some-website/`. For convenience, you can add it with a name by
+using the `-n/--name` flag. If you do not specify a name, the name will be set
+to the contents of the URL.
 
-### Indexing docs
+### Indexing Docs
 
 You can then build an index by running `dvdocs index <source name>`
 
-### Searching docs (must build index first)
+### Searching Docs *(Must Build Index First)*
 
 Run `dvdoc search <query>`, to filter by doc source, use the `-n/--name` flag.
 
-### Opening docs
+### Opening Docs
 
-After you search, you will be provided with a list of pages and source names. You can use these to open the documentation source.
+After you search, you will be provided with a list of pages and source names.
+You can use these to open the documentation source.
 
 i.e.:
 ```
@@ -82,6 +86,6 @@ dvdoc search -n tantivy 'query'
 dvdoc open tantivy -p 114
 ```
 
-## Visions for future
+## Visions for the Future
 
 Future versions will be able to download from other sources too!
