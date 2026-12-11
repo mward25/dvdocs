@@ -70,17 +70,6 @@ impl Sources {
             Err(SourcesError::Duplicate(name.to_string()))
         }
     }
-    pub fn open_source(&self, name: String) -> Result<(), SourcesError> {
-        if self.has_source(&name) {
-            match open::that(self.sources[&name].url.to_string()) {
-                Ok(it) => it,
-                Err(err) => return Err(SourcesError::UknownErr(err.to_string())),
-            };
-            Ok(())
-        } else {
-            Err(SourcesError::NotFound(name.to_string()))
-        }
-    }
     pub fn index_source(&mut self, name: String) -> Result<(), SourcesError> {
         if self.has_source(&name) {
             self.sources.get_mut(&name).unwrap().indexed = Some(true);
