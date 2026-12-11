@@ -71,7 +71,7 @@ pub enum IndexError {
 
 fn ensure_index_path() -> Result<(), io::Error> {
     let index_path = get_index_path()?;
-    let _ = fs::create_dir_all(index_path)?;
+    fs::create_dir_all(index_path)?;
     Ok(())
 }
 fn get_index_path() -> io::Result<PathBuf> {
@@ -130,7 +130,7 @@ pub fn index_source(name: String, source_url: Url) -> Result<(), IndexError> {
         index_writer.commit()?;
     } else if source_url.scheme() == "http" || source_url.scheme() == "https" {
         // Crawl website and index pages as they arrive
-        let mut website = spider::website::Website::new(&source_url.to_string());
+        let mut website = spider::website::Website::new(source_url.as_ref());
         let host = source_url.host_str().unwrap_or("");
         let path = source_url.path();
         let pattern = format!("^.*{}{}.*$", regex::escape(host), regex::escape(path));
@@ -221,8 +221,8 @@ fn make_scheme() -> (Field, Field, Field, Field, Field, Schema) {
 pub fn open_source(source: &Source) -> Result<(), IndexError> {
     match open::that(source.url.to_string()) {
         Ok(it) => return Ok(it),
-        Err(err) => return Err(IndexError::UnkownErr(err.to_string())),
-    };
+        Err(err) => Err(IndexError::UnkownErr(err.to_string())),
+    }
 }
 
 pub fn open_page(name: &String, page: &u32) -> Result<(), IndexError> {
@@ -240,7 +240,7 @@ pub fn open_page(name: &String, page: &u32) -> Result<(), IndexError> {
 
     let page_term = tantivy::Term::from_field_text(page_index, &page.to_string());
     let page_query = TermQuery::new(page_term, IndexRecordOption::Basic);
-    let source_term = tantivy::Term::from_field_text(source, &name);
+    let source_term = tantivy::Term::from_field_text(source, name);
     let source_query = TermQuery::new(source_term, IndexRecordOption::Basic);
 
     let query = BooleanQuery::new(vec![
@@ -249,7 +249,7 @@ pub fn open_page(name: &String, page: &u32) -> Result<(), IndexError> {
     ]);
 
     let top_doc = searcher.search(&query, &TopDocs::with_limit(1).order_by_score())?;
-    for (_score, doc_address) in top_doc {
+    if let Some((_score, doc_address)) = top_doc.into_iter().next() {
         let doc: TantivyDocument = searcher.doc(doc_address)?;
         let new_url: &str = doc
             .get_first(url)

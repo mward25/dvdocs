@@ -47,7 +47,7 @@ impl Sources {
         }
     }
     pub fn has_source(&self, name: &str) -> bool {
-        return self.sources.get(name).is_some();
+        self.sources.get(name).is_some()
     }
     pub fn add_source(&mut self, name: String, url: Url) -> Result<(), SourcesError> {
         // Find name in sources.
@@ -78,7 +78,7 @@ impl Sources {
     }
     ///NOTE: Returns copy.
     pub fn get_source(&self, name: &String) -> Result<Source, SourcesError> {
-        if self.has_source(&name) {
+        if self.has_source(name) {
             Ok(self.sources[name].clone())
         } else {
             Err(SourcesError::NotFound(name.to_string()))
@@ -121,7 +121,7 @@ pub fn read_sources() -> io::Result<Sources> {
         eprint!("Message: {}", sources.err().unwrap());
         return Err(io::Error::other("Error parsing toml :("));
     }
-    return Ok(sources.unwrap());
+    Ok(sources.unwrap())
 }
 
 pub fn write_sources(sources_v: &Sources) -> io::Result<()> {

@@ -73,7 +73,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let source = sources_list.get_source(&name)?;
             match page {
                 Some(page) => {
-                    index::open_page(&name, &page)?;
+                    index::open_page(&name, page)?;
                 }
                 None => {
                     index::open_source(&source)?;

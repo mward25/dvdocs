@@ -15,7 +15,7 @@ pub fn get_dvdoc_config_dir() -> io::Result<path::PathBuf> {
     Ok(config_dir.unwrap().join("dvdoc"))
 }
 pub fn ensure_dvdoc_config_dir() -> Result<(), io::Error> {
-    let _ = fs::create_dir_all(get_dvdoc_config_dir().unwrap())?;
+    fs::create_dir_all(get_dvdoc_config_dir().unwrap())?;
     Ok(())
 }
 
