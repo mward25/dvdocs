@@ -88,7 +88,6 @@ pub fn index_source(name: String, source_url: Url) -> Result<(), IndexError> {
 
     let (source, url, title, page_index, body, schema) = make_scheme();
 
-    //@TODO Make sure we only make an index if one is not already there.
     let tantivy_dir = get_tantivy_dir(index_path)?;
     let index = open_tantivy(schema, tantivy_dir)?;
     let mut index_writer: tantivy::IndexWriter = index.writer(100_000_000)?;

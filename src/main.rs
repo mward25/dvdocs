@@ -16,7 +16,6 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Commands {
-    ///@TODO Make it a url source
     #[command(about = "Add a documentation source")]
     Add {
         //@TODO Check over these options and see if they really need to be optional.
@@ -52,7 +51,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             if !url.contains(":") {
                 url = "file://".to_string() + &url;
             }
-            // @TODO Config Writing
             // NOTE: Deviating from original spec: All sources now will be stored in
             // CONFIG_PATH/dvdoc/sources.toml
             // Need toml config
