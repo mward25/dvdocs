@@ -1,0 +1,71 @@
+use std::str::FromStr;
+use url::Url;
+
+use crate::{
+    config::{self, sources},
+    index,
+};
+
+pub fn add_source(
+    url: &Option<String>,
+    name: &Option<String>,
+) -> Result<(), Box<dyn std::error::Error + 'static>> {
+    if url.is_none() {
+        //@TODO Better error type
+        return Err("Error! URL cannot be none!".into());
+    }
+    let mut url = url.clone().unwrap();
+    if !url.contains(":") {
+        url = "file://".to_string() + &url;
+    }
+    let mut sources_list = config::sources::read_sources()?;
+    let source_name = name.clone().unwrap_or_else(|| url.clone());
+    sources_list.add_source(source_name, Url::from_str(&url).unwrap())?;
+    sources::write_sources(&sources_list)?;
+    Ok(())
+}
+
+pub fn open_source(
+    name: &str,
+    page: &Option<u32>,
+) -> Result<(), Box<dyn std::error::Error + 'static>> {
+    let sources_list = config::sources::read_sources()?;
+    let source = sources_list.get_source(name)?;
+    let _: () = match page {
+        Some(page) => {
+            index::open_page(name, page)?;
+        }
+        None => {
+            index::open_source(&source)?;
+        }
+    };
+    Ok(())
+}
+pub fn index_source(name: &Option<String>) -> Result<(), Box<dyn std::error::Error + 'static>> {
+    if name.is_none() {
+        //@TODO Maybe have index without any args re-index.
+        return Err("Name not specified!".into());
+    }
+    let name = name.clone().unwrap();
+    let mut sources_list = config::sources::read_sources()?;
+    let source = sources_list.get_source(&name)?;
+    index::index_source(name.clone(), source.url)?;
+    sources_list.flag_indexed(&name)?;
+    sources::write_sources(&sources_list)?;
+    Ok(())
+}
+
+pub fn search(
+    name: &Option<String>,
+    query: &str,
+) -> Result<(), Box<dyn std::error::Error + 'static>> {
+    let sources_list = config::sources::read_sources()?;
+    let _: () = if name.is_some() {
+        // Verify the source exists
+        let _ = sources_list.get_source(&name.clone().unwrap())?;
+        index::search_source(&Some(name.to_owned().unwrap()), query)?;
+    } else {
+        index::search_source(&None, query)?;
+    };
+    Ok(())
+}
