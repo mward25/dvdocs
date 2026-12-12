@@ -1,0 +1,35 @@
+name: Auto-label TUI/CLI context
+
+on:
+  issues:
+    types: [opened, edited]
+
+jobs:
+  label:
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const issue = context.payload.issue;
+            const body = issue.body || '';
+            const labelsToAdd = [];
+
+            // Parse the Context dropdown selection from the issue body
+            const contextMatch = body.match(/### Context\s*\n([^\n]+)/);
+            if (contextMatch) {
+              const value = contextMatch[1].trim();
+              if (value.includes('TUI')) labelsToAdd.push('TUI');
+              if (value.includes('CLI')) labelsToAdd.push('CLI');
+            }
+
+            if (labelsToAdd.length > 0) {
+              await github.rest.issues.addLabels({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: issue.number,
+                labels: labelsToAdd
+              });
+            }

@@ -1,0 +1,26 @@
+name: Bug
+description: Report a bug
+type: Bug
+body:
+  - type: textarea
+    id: steps-to-reproduce
+    attributes:
+      label: Steps to reproduce
+      description: As detailed as you can make it :D
+      placeholder: |
+        1. Step 1
+        2. Step 2
+    validations:
+      required: true
+
+  - type: dropdown
+    id: context
+    attributes:
+      label: Context
+      description: Where did you encounter this bug?
+      options:
+        - TUI
+        - CLI
+        - TUI & CLI
+    validations:
+      required: false
