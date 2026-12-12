@@ -37,7 +37,7 @@ pub struct Source {
 #[derive(Serialize, Deserialize)]
 pub struct Sources {
     /// Name -> Source
-    sources: HashMap<String, Source>,
+    pub sources: HashMap<String, Source>,
 }
 
 impl Sources {

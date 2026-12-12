@@ -1,3 +1,4 @@
+use comfy_table::Table;
 use std::str::FromStr;
 use url::Url;
 
@@ -67,5 +68,22 @@ pub fn search(
     } else {
         index::search_source(&None, query)?;
     };
+    Ok(())
+}
+pub fn list_sources() -> Result<(), Box<dyn std::error::Error + 'static>> {
+    let sources_list = config::sources::read_sources()?;
+    let mut table = Table::new();
+    table.set_header(vec!["Source", "URL", "Indexed"]);
+    for (name, source) in sources_list.sources {
+        let indexed_str = match source.indexed {
+            Some(indexed) => match indexed {
+                true => "yes",
+                false => "yes",
+            },
+            None => "no",
+        };
+        table.add_row(vec![name, source.url.to_string(), indexed_str.to_string()]);
+    }
+    println!("{table}");
     Ok(())
 }
