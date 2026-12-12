@@ -68,16 +68,16 @@ impl Sources {
             Err(SourcesError::Duplicate(name.to_string()))
         }
     }
-    pub fn flag_indexed(&mut self, name: String) -> Result<(), SourcesError> {
+    pub fn flag_indexed(&mut self, name: &str) -> Result<(), SourcesError> {
         if self.has_source(&name) {
-            self.sources.get_mut(&name).unwrap().indexed = Some(true);
+            self.sources.get_mut(name).unwrap().indexed = Some(true);
             Ok(())
         } else {
             Err(SourcesError::NotFound(name.to_string()))
         }
     }
     ///NOTE: Returns copy.
-    pub fn get_source(&self, name: &String) -> Result<Source, SourcesError> {
+    pub fn get_source(&self, name: &str) -> Result<Source, SourcesError> {
         if self.has_source(name) {
             Ok(self.sources[name].clone())
         } else {
@@ -109,14 +109,12 @@ fn get_sources_config_file() -> io::Result<fs::File> {
         .open(get_sources_config_file_path().unwrap())
 }
 
-/// NOTE: Must have valid source files first!
-pub fn read_sources() -> io::Result<Sources> {
-    let sources: String = std::fs::read_to_string(get_sources_config_file_path().unwrap())?;
+fn read_sources_from_string(sources: &str) -> Result<Sources, io::Error> {
     // If empty, return blank sources
     if sources.is_empty() {
         return Ok(Sources::new());
     }
-    let sources: Result<Sources, toml::de::Error> = toml::de::from_str(sources.as_str());
+    let sources: Result<Sources, toml::de::Error> = toml::de::from_str(sources);
     if sources.is_err() {
         eprint!("Error reading toml!");
         eprint!("Message: {}", sources.err().unwrap());
@@ -125,9 +123,124 @@ pub fn read_sources() -> io::Result<Sources> {
     Ok(sources.unwrap())
 }
 
+/// NOTE: Must have valid source files first!
+pub fn read_sources() -> io::Result<Sources> {
+    let sources: String = std::fs::read_to_string(get_sources_config_file_path().unwrap())?;
+    read_sources_from_string(&sources)
+}
+
 pub fn write_sources(sources_v: &Sources) -> io::Result<()> {
     let mut sources_file = get_sources_config_file()?;
     sources_file.write_all(&toml::to_string_pretty(sources_v).unwrap().into_bytes())?;
     sources_file.sync_all()?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn it_adds_source() {
+        let mut sources = Sources::new();
+        sources
+            .add_source(
+                "rust".to_string(),
+                "https://doc.rust-lang.org".parse().unwrap(),
+            )
+            .unwrap();
+        sources
+            .add_source("qt".to_string(), "https://doc.qt.io/qt-6/".parse().unwrap())
+            .unwrap();
+        sources
+            .add_source(
+                "tantivy".to_string(),
+                "https://docs.rs/tantivy/0.13.3/tantivy/".parse().unwrap(),
+            )
+            .unwrap();
+
+        assert!(sources.has_source("rust"));
+        assert!(sources.has_source("tantivy"));
+        assert!(sources.has_source("qt"));
+    }
+    #[test]
+    fn it_indexes_source() {
+        let mut sources = Sources::new();
+        sources
+            .add_source(
+                "rust".to_string(),
+                "https://doc.rust-lang.org".parse().unwrap(),
+            )
+            .unwrap();
+        sources
+            .add_source("qt".to_string(), "https://doc.qt.io/qt-6/".parse().unwrap())
+            .unwrap();
+        sources
+            .add_source(
+                "tantivy".to_string(),
+                "https://docs.rs/tantivy/0.13.3/tantivy/".parse().unwrap(),
+            )
+            .unwrap();
+
+        assert!(sources.flag_indexed("qt").is_ok());
+
+        assert!(sources.get_source("qt").unwrap().indexed == Some(true));
+    }
+    #[test]
+    fn it_fails_on_duplicate_source() {
+        let mut sources = Sources::new();
+        sources
+            .add_source(
+                "rust".to_string(),
+                "https://doc.rust-lang.org".parse().unwrap(),
+            )
+            .unwrap();
+        sources
+            .add_source("qt".to_string(), "https://doc.qt.io/qt-6/".parse().unwrap())
+            .unwrap();
+        assert!(
+            sources
+                .add_source("qt".to_string(), "https://doc.qt.io/qt-6/".parse().unwrap())
+                .is_err()
+        );
+        // Should fail on duplicate name, even if url is different
+        assert!(
+            sources
+                .add_source("qt".to_string(), "https://www.example.com".parse().unwrap())
+                .is_err()
+        );
+    }
+    #[test]
+    fn it_reads_sources() {
+        let sources = read_sources_from_string(
+            "\
+[sources.qt]
+url = \"https://doc.qt.io/qt-6/\"
+indexed = true
+[sources.spider]
+url = \"https://docs.rs/spider/2.54.9/spider/\"",
+        );
+        assert!(sources.is_ok());
+        let sources = sources.unwrap();
+        assert!(sources.has_source("qt"));
+        assert!(sources.get_source("qt").is_ok());
+        assert!(sources.get_source("qt").unwrap().indexed == Some(true));
+        assert!(sources.has_source("spider"));
+        assert!(sources.get_source("spider").is_ok());
+        assert!(sources.get_source("spider").unwrap().indexed == None);
+    }
+    #[test]
+    fn it_reads_sources_with_err_when_duplicate_source() {
+        let sources = read_sources_from_string(
+            "\
+[sources.qt]
+url = \"https://doc.qt.io/qt-6/\"
+indexed = true
+[sources.spider]
+url = \"https://docs.rs/spider/2.54.9/spider/\",
+[sources.spider]
+url = \"https://docs.rs/spider/2.54.9/spider/\"",
+        );
+        assert!(sources.is_err());
+    }
 }

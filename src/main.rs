@@ -90,7 +90,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let source = sources_list.get_source(&name)?;
             index::index_source(name.clone(), source.url)?;
             // Update config
-            sources_list.flag_indexed(name)?;
+            sources_list.flag_indexed(&name)?;
             sources::write_sources(&sources_list)?;
         }
         Commands::Search { name, query } => {
