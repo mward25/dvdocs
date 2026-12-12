@@ -31,3 +31,22 @@ pub fn get_dvdocs_cache_dir() -> io::Result<path::PathBuf> {
 
     Ok(cache_dir.unwrap().join("dvdoc"))
 }
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn config_dir_ends_with_dvdoc() {
+        let path = get_dvdoc_config_dir();
+        assert!(path.is_ok());
+        let path = path.unwrap();
+        assert!(path.iter().last().unwrap() == "dvdoc")
+    }
+    #[test]
+    fn cache_dir_ends_with_dvdoc() {
+        let path = get_dvdocs_cache_dir();
+        assert!(path.is_ok());
+        let path = path.unwrap();
+        assert!(path.iter().last().unwrap() == "dvdoc")
+    }
+}
