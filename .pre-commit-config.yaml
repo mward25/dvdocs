@@ -1,10 +1,15 @@
 repos:
   - repo: local
     hooks:
-      - id: cargo-fmt
-        name: cargo fmt
+      - id: fmt
+        name: fmt
         entry: cargo fmt
         language: system
-        types:
-          - rust
+        types: [rust]
+        pass_filenames: false
+      - id: clippy
+        name: clippy
+        entry: cargo clippy -- -D warnings
+        language: system
+        types: [rust]
         pass_filenames: false
