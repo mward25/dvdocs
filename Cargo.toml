@@ -22,3 +22,4 @@ html2text = "0.17.4"
 spider =  { version = "2.54.9", features = ["regex"]}
 regex = "1.13.2"
 comfy-table = "8.0.1"
+cursive = "0.21.1"

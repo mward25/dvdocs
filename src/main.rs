@@ -1,12 +1,9 @@
+mod cli;
 mod config;
 mod index;
-
-use std::str::FromStr;
+mod tui;
 
 use clap::{Parser, Subcommand};
-use url::Url;
-
-use crate::config::sources;
 
 #[derive(Parser)]
 struct Cli {
@@ -38,6 +35,8 @@ enum Commands {
         #[arg(short, long)]
         name: Option<String>,
     },
+    #[command(about = "Launch TUI")]
+    Tui {},
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -48,60 +47,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     match &cli.command {
         Commands::Add { url, name } => {
-            if url.is_none() {
-                //@TODO Better error type
-                return Err("Error! URL cannot be none!".into());
-            }
-            let mut url = url.clone().unwrap();
-            if !url.contains(":") {
-                url = "file://".to_string() + &url;
-            }
-            // NOTE: Deviating from original spec: All sources now will be stored in
-            // CONFIG_PATH/dvdoc/sources.toml
-            // Need toml config
-            // 1. load config
-            let mut sources_list = config::sources::read_sources()?;
-            let source_name = name.clone().unwrap_or_else(|| url.clone());
-            // 2. add source
-            sources_list.add_source(source_name, Url::from_str(&url).unwrap())?;
-            // 3. write config
-            sources::write_sources(&sources_list)?;
+            cli::add_source(url, name)?;
         }
         Commands::Open { name, page } => {
-            let sources_list = config::sources::read_sources()?;
-            let name = name.clone();
-            let source = sources_list.get_source(&name)?;
-            match page {
-                Some(page) => {
-                    index::open_page(&name, page)?;
-                }
-                None => {
-                    index::open_source(&source)?;
-                }
-            }
+            cli::open_source(name, page)?;
         }
         Commands::Index { name } => {
-            if name.is_none() {
-                //@TODO Maybe have index without any args re-index.
-                return Err("Name not specified!".into());
-            }
-            let name = name.clone().unwrap();
-            let mut sources_list = config::sources::read_sources()?;
-            let source = sources_list.get_source(&name)?;
-            index::index_source(name.clone(), source.url)?;
-            // Update config
-            sources_list.flag_indexed(&name)?;
-            sources::write_sources(&sources_list)?;
+            cli::index_source(name)?;
         }
         Commands::Search { name, query } => {
-            let sources_list = config::sources::read_sources()?;
-            if name.is_some() {
-                // Verify the source exists
-                let _ = sources_list.get_source(&name.clone().unwrap())?;
-                index::search_source(&Some(name.to_owned().unwrap()), query)?;
-            } else {
-                index::search_source(&None, query)?;
-            }
+            cli::search(name, query)?;
+        }
+        Commands::Tui {} => {
+            tui::run_tui()?;
         }
     }
     Ok(())
