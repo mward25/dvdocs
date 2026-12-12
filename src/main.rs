@@ -35,6 +35,8 @@ enum Commands {
         #[arg(short, long)]
         name: Option<String>,
     },
+    #[command(about = "Prints a list of all sources")]
+    List {},
     #[command(about = "Launch TUI")]
     Tui {},
 }
@@ -60,6 +62,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         Commands::Tui {} => {
             tui::run_tui()?;
+        }
+        Commands::List {} => {
+            cli::list_sources()?;
         }
     }
     Ok(())
