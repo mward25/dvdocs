@@ -50,7 +50,7 @@ Offline download (ie, devdocs, dasht, zeal).
  - GUI
 
 ## Rant
-Some context too. It feels dumb to have /usr/share/doc just sit there, then to download a whole seperate sqlite docs... There's wikiman, but that doesn't support cli scripting or mcp very easily. There's context 7, but that's just for ai's, not humans. There's dedocs, but it only display's one page; no preview; and you cannot open docs in a web browser without a custom script; also, no importing from other sources..
+Some context too. It feels dumb to have /usr/share/doc just sit there, then to download a whole separate sqlite docs... There's wikiman, but that doesn't support cli scripting or mcp very easily. There's context 7, but that's just for ai's, not humans. There's dedocs, but it only display's one page; no preview; and you cannot open docs in a web browser without a custom script; also, no importing from other sources..
 
 Also, why can't I just clone a websites front-end, js-and-all and view it?
 

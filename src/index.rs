@@ -21,8 +21,8 @@ use crate::config::{sources::Source, utils::get_dvdocs_cache_dir};
 
 #[derive(thiserror::Error, Debug)]
 pub enum IndexError {
-    #[error("Unkown: {0}")]
-    UnkownErr(String),
+    #[error("Unknown: {0}")]
+    UnknownErr(String),
     #[error(transparent)]
     Io(#[from] io::Error),
     #[error(transparent)]
@@ -90,7 +90,7 @@ fn make_schema() -> SchemaFields {
 pub fn open_source(source: &Source) -> Result<(), IndexError> {
     match open::that(source.url.to_string()) {
         Ok(it) => Ok(it),
-        Err(err) => Err(IndexError::UnkownErr(err.to_string())),
+        Err(err) => Err(IndexError::UnknownErr(err.to_string())),
     }
 }
 
@@ -123,10 +123,10 @@ pub fn open_page(name: &str, page: &u32) -> Result<(), IndexError> {
         let new_url: &str = doc
             .get_first(fields.url)
             .and_then(|v| v.as_str())
-            .ok_or_else(|| IndexError::UnkownErr("No URL Found!".into()))?;
+            .ok_or_else(|| IndexError::UnknownErr("No URL Found!".into()))?;
         match open::that(new_url) {
             Ok(it) => return Ok(it),
-            Err(err) => return Err(IndexError::UnkownErr(err.to_string())),
+            Err(err) => return Err(IndexError::UnknownErr(err.to_string())),
         }
     }
 
@@ -170,13 +170,13 @@ pub fn search_source(name: &Option<String>, query: &str) -> Result<(), IndexErro
             if i < 4 {
                 let value_str = value.as_str();
                 if value_str.is_none() {
-                    return Err(IndexError::UnkownErr(
+                    return Err(IndexError::UnknownErr(
                         "Schema is borked! page_index/source/title/url should be str.".into(),
                     ));
                 }
                 table_row.push(value_str.unwrap().to_string());
             } else {
-                return Err(IndexError::UnkownErr("Unhandled Field!".into()));
+                return Err(IndexError::UnknownErr("Unhandled Field!".into()));
             }
         }
         table_row.reverse();
@@ -263,7 +263,7 @@ fn index_website(
         // Ensure the crawl has fully finished before committing
         crawl
             .await
-            .map_err(|e| IndexError::UnkownErr(e.to_string()))?;
+            .map_err(|e| IndexError::UnknownErr(e.to_string()))?;
         index_writer.commit()?;
         Ok::<(), IndexError>(())
     })?;
@@ -297,7 +297,7 @@ fn index_file(
                 page_count += 1;
             }
             Err(err) => {
-                return Err(IndexError::UnkownErr(err.to_string()));
+                return Err(IndexError::UnknownErr(err.to_string()));
             }
         }
     };
