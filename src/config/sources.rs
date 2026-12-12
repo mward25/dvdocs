@@ -69,7 +69,7 @@ impl Sources {
         }
     }
     pub fn flag_indexed(&mut self, name: &str) -> Result<(), SourcesError> {
-        if self.has_source(&name) {
+        if self.has_source(name) {
             self.sources.get_mut(name).unwrap().indexed = Some(true);
             Ok(())
         } else {
