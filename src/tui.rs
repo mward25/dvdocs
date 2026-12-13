@@ -85,7 +85,7 @@ fn make_main_view() -> Result<
     ))
 }
 
-fn get_sources_layout() -> Result<LinearLayout, Box<dyn std::error::Error + 'static>> {
+fn get_sources_layout() -> Result<OnEventView<LinearLayout>, Box<dyn std::error::Error + 'static>> {
     let sources_list = config::sources::read_sources()?;
     let mut linear_layout = LinearLayout::vertical();
     let col1_width = 10;
@@ -118,7 +118,7 @@ fn get_sources_layout() -> Result<LinearLayout, Box<dyn std::error::Error + 'sta
         if source.is_indexed() {
             row.add_child(Button::new("Open", move |s| {
                 s.add_layer(HjklToDirectionWrapperView::new(Panel::new(
-                    make_source_view(cloned_name.clone()),
+                    make_source_view_for_source(cloned_name.clone()),
                 )));
             }))
         } else {
@@ -129,7 +129,9 @@ fn get_sources_layout() -> Result<LinearLayout, Box<dyn std::error::Error + 'sta
         }
         linear_layout.add_child(row);
     }
-    Ok(linear_layout)
+    Ok(OnEventView::new(linear_layout).on_event('/', move |s| {
+        add_search_layer(&None, s);
+    }))
 }
 
 fn index_page(s: &mut cursive::Cursive, cloned_name: String) {
@@ -179,8 +181,57 @@ fn refresh_main_view(s: &mut cursive::Cursive) {
     s.add_layer(make_main_view().unwrap());
 }
 
-fn make_source_view(name: String) -> OnEventView<LinearLayout> {
+fn make_source_view_for_source(name: String) -> OnEventView<LinearLayout> {
     let src_vec = index::list_source_index(name.clone()).expect("Should return something :(");
+    // Duplicate for search event clojure capture
+    let name2 = name.clone();
+    OnEventView::new(
+        LinearLayout::vertical()
+            .child(TextView::new(
+                "Source View, Navigate up & down. Press i to re-index. Press '/' to search.",
+            ))
+            .child(make_source_view(src_vec)),
+    )
+    .on_event('i', move |s| {
+        index_page(s, name.clone());
+    })
+    .on_event('/', move |s| {
+        add_search_layer(&Some(name2.clone()), s);
+    })
+}
+
+fn add_search_layer(name: &Option<String>, s: &mut cursive::Cursive) {
+    let name2 = name.clone();
+    s.add_layer(
+        Panel::new(
+            LinearLayout::vertical()
+                .child(TextView::new("Search view"))
+                .child(
+                    EditView::new()
+                        .on_edit(move |s, field, _field_size| {
+                            s.call_on_name("source_query_layout", |layout: &mut LinearLayout| {
+                                let sources_query_idx =
+                                    layout.find_child_from_name("sources_query_list");
+                                if let Some(sources_query_idx) = sources_query_idx {
+                                    layout.remove_child(sources_query_idx);
+                                }
+
+                                layout.add_child(
+                                    make_source_view(
+                                        index::search_source(&name2.clone(), field).unwrap(),
+                                    )
+                                    .with_name("sources_query_list"),
+                                );
+                            });
+                        })
+                        .with_name("source_query"),
+                )
+                .with_name("source_query_layout"),
+        )
+        .full_width(),
+    );
+}
+fn make_source_view(src_vec: Vec<index::SourceIndex>) -> Panel<ScrollView<LinearLayout>> {
     let mut linear_layout = LinearLayout::vertical();
     // Add header
     let page_size = 5;
@@ -209,14 +260,5 @@ fn make_source_view(name: String) -> OnEventView<LinearLayout> {
         }));
         linear_layout.add_child(h_layout);
     }
-    OnEventView::new(
-        LinearLayout::vertical()
-            .child(TextView::new(
-                "Source View, Navigate up & down. Press i to re-index.",
-            ))
-            .child(Panel::new(ScrollView::new(linear_layout))),
-    )
-    .on_event('i', move |s| {
-        index_page(s, name.clone());
-    })
+    Panel::new(ScrollView::new(linear_layout))
 }

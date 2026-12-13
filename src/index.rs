@@ -137,6 +137,7 @@ pub struct SourceIndex {
     pub source: String,
     pub title: String,
     pub url: Url,
+    pub score: f32,
 }
 pub fn list_source_index(name: String) -> Result<Vec<SourceIndex>, IndexError> {
     ensure_index_path()?;
@@ -158,56 +159,85 @@ pub fn list_source_index(name: String) -> Result<Vec<SourceIndex>, IndexError> {
         ),
         &TopDocs::with_limit(4096).order_by_score(),
     )?;
+    let indices = fields2vec_index(fields, searcher, top_docs)?;
+    Ok(indices)
+}
+
+fn fields2vec_index(
+    fields: SchemaFields,
+    searcher: tantivy::Searcher,
+    top_docs: Vec<(f32, tantivy::DocAddress)>,
+) -> Result<Vec<SourceIndex>, IndexError> {
     let mut indices: Vec<SourceIndex> = Vec::new();
-    for (_score, doc_address) in top_docs.iter().rev() {
-        let retrieved_doc: TantivyDocument = searcher.doc(*doc_address)?;
+    for (score, doc_address) in top_docs.iter().rev() {
+        let source_index = doc2source_index(score, &fields, &searcher, doc_address)?;
 
-        let source = retrieved_doc
-            .get_first(fields.source)
-            .and_then(|value| value.as_str())
-            .ok_or_else(|| {
-                IndexError::UnknownErr("Schema is borked! source should be str.".into())
-            })?
-            .to_string();
-
-        let url_str = retrieved_doc
-            .get_first(fields.url)
-            .and_then(|value| value.as_str())
-            .ok_or_else(|| IndexError::UnknownErr("Schema is borked! url should be str.".into()))?;
-        let url = Url::parse(url_str).map_err(|err| IndexError::UnknownErr(err.to_string()))?;
-
-        let title = retrieved_doc
-            .get_first(fields.title)
-            .and_then(|value| value.as_str())
-            .ok_or_else(|| IndexError::UnknownErr("Schema is borked! title should be str.".into()))?
-            .to_string();
-
-        let page_index_str = retrieved_doc
-            .get_first(fields.page_index)
-            .and_then(|value| value.as_str())
-            .ok_or_else(|| {
-                IndexError::UnknownErr("Schema is borked! page_index should be str.".into())
-            })?;
-        let page_index = page_index_str
-            .parse::<u32>()
-            .map_err(|err| IndexError::UnknownErr(err.to_string()))?;
-
-        indices.push(SourceIndex {
-            page_index,
-            source,
-            title,
-            url,
-        });
+        indices.push(source_index);
     }
     Ok(indices)
 }
-pub fn search_source(name: &Option<String>, query: &str) -> Result<(), IndexError> {
+
+fn doc2source_index(
+    score: &f32,
+    fields: &SchemaFields,
+    searcher: &tantivy::Searcher,
+    doc_address: &tantivy::DocAddress,
+) -> Result<SourceIndex, IndexError> {
     ensure_index_path()?;
+    let retrieved_doc: TantivyDocument = searcher.doc(*doc_address)?;
+    let source = retrieved_doc
+        .get_first(fields.source)
+        .and_then(|value| value.as_str())
+        .ok_or_else(|| IndexError::UnknownErr("Schema is borked! source should be str.".into()))?
+        .to_string();
+    let url_str = retrieved_doc
+        .get_first(fields.url)
+        .and_then(|value| value.as_str())
+        .ok_or_else(|| IndexError::UnknownErr("Schema is borked! url should be str.".into()))?;
+    let url = Url::parse(url_str).map_err(|err| IndexError::UnknownErr(err.to_string()))?;
+    let title = retrieved_doc
+        .get_first(fields.title)
+        .and_then(|value| value.as_str())
+        .ok_or_else(|| IndexError::UnknownErr("Schema is borked! title should be str.".into()))?
+        .to_string();
+    let page_index_str = retrieved_doc
+        .get_first(fields.page_index)
+        .and_then(|value| value.as_str())
+        .ok_or_else(|| {
+            IndexError::UnknownErr("Schema is borked! page_index should be str.".into())
+        })?;
+    let page_index = page_index_str
+        .parse::<u32>()
+        .map_err(|err| IndexError::UnknownErr(err.to_string()))?;
+    let source_index = SourceIndex {
+        page_index,
+        source,
+        title,
+        url,
+        score: *score,
+    };
+    Ok(source_index)
+}
+pub fn search_source_table_output(name: &Option<String>, query: &str) -> Result<(), IndexError> {
+    let mut table = Table::new();
+    table.set_header(vec!["page index", "title", "url", "source"]);
+    for source in search_source(name, query)? {
+        table.add_row(vec![
+            source.page_index.to_string(),
+            source.title,
+            source.url.to_string(),
+            source.score.to_string(),
+        ]);
+    }
+    println!("{table}");
+    Ok(())
+}
+
+pub fn search_source(name: &Option<String>, query: &str) -> Result<Vec<SourceIndex>, IndexError> {
     let index_path = get_index_path()?;
     let fields = make_schema();
     let tantivy_dir = get_tantivy_dir(index_path)?;
     let index = open_tantivy(&fields.schema, tantivy_dir)?;
-
     let reader = index
         .reader_builder()
         .reload_policy(ReloadPolicy::OnCommitWithDelay)
@@ -215,7 +245,6 @@ pub fn search_source(name: &Option<String>, query: &str) -> Result<(), IndexErro
     let searcher = reader.searcher();
     let query_parser = QueryParser::for_index(&index, vec![fields.title, fields.body]);
     let text_query = query_parser.parse_query(query)?;
-
     let top_docs = if let Some(name) = name {
         let source_term = tantivy::Term::from_field_text(fields.source, name);
         let source_query = TermQuery::new(source_term, IndexRecordOption::Basic);
@@ -229,30 +258,7 @@ pub fn search_source(name: &Option<String>, query: &str) -> Result<(), IndexErro
     } else {
         searcher.search(&text_query, &TopDocs::with_limit(20).order_by_score())?
     };
-
-    let mut table = Table::new();
-    table.set_header(vec!["page index", "title", "url", "source"]);
-    for (_score, doc_address) in top_docs.iter().rev() {
-        let retrieved_doc: TantivyDocument = searcher.doc(*doc_address)?;
-        let mut table_row: Vec<String> = Vec::new();
-        for (i, (_field, value)) in retrieved_doc.field_values().enumerate() {
-            if i < 4 {
-                let value_str = value.as_str();
-                if value_str.is_none() {
-                    return Err(IndexError::UnknownErr(
-                        "Schema is borked! page_index/source/title/url should be str.".into(),
-                    ));
-                }
-                table_row.push(value_str.unwrap().to_string());
-            } else {
-                return Err(IndexError::UnknownErr("Unhandled Field!".into()));
-            }
-        }
-        table_row.reverse();
-        table.add_row(table_row);
-    }
-    println!("{table}");
-    Ok(())
+    fields2vec_index(fields, searcher, top_docs)
 }
 
 fn index_page(
