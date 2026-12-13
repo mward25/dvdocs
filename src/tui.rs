@@ -85,7 +85,7 @@ fn make_main_view() -> Result<
     ))
 }
 
-fn get_sources_layout() -> Result<LinearLayout, Box<dyn std::error::Error + 'static>> {
+fn get_sources_layout() -> Result<OnEventView<LinearLayout>, Box<dyn std::error::Error + 'static>> {
     let sources_list = config::sources::read_sources()?;
     let mut linear_layout = LinearLayout::vertical();
     let col1_width = 10;
@@ -129,7 +129,9 @@ fn get_sources_layout() -> Result<LinearLayout, Box<dyn std::error::Error + 'sta
         }
         linear_layout.add_child(row);
     }
-    Ok(linear_layout)
+    Ok(OnEventView::new(linear_layout).on_event('/', move |s| {
+        add_search_layer(&None, s);
+    }))
 }
 
 fn index_page(s: &mut cursive::Cursive, cloned_name: String) {
