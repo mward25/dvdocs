@@ -63,20 +63,24 @@ pub fn run_tui() -> Result<(), Box<dyn std::error::Error>> {
                 }),
         );
     });
-    // let mut select_view = SelectView::new().h_align(HAlign::Center);
-    let sources_layout = get_sources_layout()?;
+    siv.add_layer(make_main_view()?);
+    siv.set_theme(Theme::terminal_default());
+    siv.run();
+    Ok(())
+}
 
-    siv.add_layer(HjklToDirectionWrapperView::new(
+fn make_main_view() -> Result<
+    HjklToDirectionWrapperView<cursive::views::ResizedView<LinearLayout>>,
+    Box<dyn std::error::Error + 'static>,
+> {
+    Ok(HjklToDirectionWrapperView::new(
         LinearLayout::vertical()
             .child(TextView::new(
                 "Aloha, This is DvDocs, press 'n' to add a source, press q to quit",
             ))
-            .child(sources_layout)
+            .child(get_sources_layout()?)
             .full_screen(),
-    ));
-    siv.set_theme(Theme::terminal_default());
-    siv.run();
-    Ok(())
+    ))
 }
 
 fn get_sources_layout() -> Result<LinearLayout, Box<dyn std::error::Error + 'static>> {
@@ -98,25 +102,39 @@ fn get_sources_layout() -> Result<LinearLayout, Box<dyn std::error::Error + 'sta
     );
     // Body
     for (name, source) in sources_list.sources {
-        linear_layout.add_child(
-            LinearLayout::horizontal()
-                .child(TextView::new(&name).fixed_width(col1_width))
-                .child(TextView::new(source.url.to_string()).fixed_width(col2_width))
-                .child(
-                    TextView::new(source.indexed_str())
-                        .h_align(HAlign::Right)
-                        .fixed_width(col3_width),
-                )
-                .child(TextView::new("  ")),
-        );
+        let mut row = LinearLayout::horizontal()
+            .child(TextView::new(&name).fixed_width(col1_width))
+            .child(TextView::new(source.url.to_string()).fixed_width(col2_width))
+            .child(
+                TextView::new(source.indexed_str())
+                    .h_align(HAlign::Right)
+                    .fixed_width(col3_width),
+            )
+            .child(TextView::new("  "));
 
+        let cloned_name = name.clone();
         if source.is_indexed() {
-            linear_layout.add_child(Button::new("Open", move |s| {
+            row.add_child(Button::new("Open", move |s| {
                 s.add_layer(HjklToDirectionWrapperView::new(Panel::new(
-                    ScrollView::new(make_source_view(name.clone())),
+                    ScrollView::new(make_source_view(cloned_name.clone())),
                 )));
             }))
+        } else {
+            let cloned_name = name.clone();
+            row.add_child(Button::new("Index", move |s| {
+                print!("Indexing {cloned_name}, this may take some time");
+                if cli::index_source(&Some(cloned_name.clone())).is_err() {
+                    // Err :(
+                    eprintln!("Error indexing sources :(");
+                    return;
+                }
+                while s.screen().len() > 1 {
+                    s.pop_layer();
+                }
+                s.add_layer(make_main_view().unwrap());
+            }))
         }
+        linear_layout.add_child(row);
     }
     Ok(linear_layout)
 }
