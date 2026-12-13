@@ -1,15 +1,24 @@
 use cursive::{
+    align::HAlign,
+    event::Key,
     theme::Theme,
-    view::Nameable,
-    views::{Dialog, EditView, LinearLayout, TextView},
+    view::{Nameable, Resizable},
+    views::{Button, Dialog, EditView, LinearLayout, Panel, ScrollView, TextView},
 };
 
-use crate::cli;
+use crate::{cli, config, index};
 
 pub fn run_tui() -> Result<(), Box<dyn std::error::Error>> {
     let mut siv = cursive::default();
     siv.add_global_callback('q', |s| {
         s.quit();
+    });
+    siv.add_global_callback(Key::Esc, |s| {
+        if s.screen().len() > 1 {
+            s.pop_layer();
+        } else {
+            s.quit();
+        }
     });
     siv.add_global_callback('n', |s| {
         s.add_layer(
@@ -53,10 +62,91 @@ pub fn run_tui() -> Result<(), Box<dyn std::error::Error>> {
                 }),
         );
     });
-    siv.add_layer(TextView::new(
-        "Hey there, This is DvDocs, press 'n' to add a source, press q to quit",
-    ));
+    // let mut select_view = SelectView::new().h_align(HAlign::Center);
+    let sources_layout = get_sources_layout()?;
+
+    siv.add_layer(
+        LinearLayout::vertical()
+            .child(TextView::new(
+                "Aloha, This is DvDocs, press 'n' to add a source, press q to quit",
+            ))
+            .child(sources_layout)
+            .full_screen(),
+    );
     siv.set_theme(Theme::terminal_default());
     siv.run();
     Ok(())
+}
+
+fn get_sources_layout() -> Result<LinearLayout, Box<dyn std::error::Error + 'static>> {
+    let sources_list = config::sources::read_sources()?;
+    let mut linear_layout = LinearLayout::vertical();
+    let col1_width = 10;
+    let col2_width = 100;
+    let col3_width = 8;
+    // Header
+    linear_layout.add_child(
+        LinearLayout::horizontal()
+            .child(TextView::new("Source").fixed_width(col1_width))
+            .child(TextView::new("URL").fixed_width(col2_width))
+            .child(
+                TextView::new("Indexed?")
+                    .h_align(HAlign::Right)
+                    .fixed_width(col3_width),
+            ),
+    );
+    // Body
+    for (name, source) in sources_list.sources {
+        linear_layout.add_child(
+            LinearLayout::horizontal()
+                .child(TextView::new(&name).fixed_width(col1_width))
+                .child(TextView::new(source.url.to_string()).fixed_width(col2_width))
+                .child(
+                    TextView::new(source.indexed_str())
+                        .h_align(HAlign::Right)
+                        .fixed_width(col3_width),
+                )
+                .child(TextView::new("  ")),
+        );
+
+        if source.is_indexed() {
+            linear_layout.add_child(Button::new("Open", move |s| {
+                s.add_layer(Panel::new(ScrollView::new(make_source_view(name.clone()))));
+            }))
+        }
+    }
+    Ok(linear_layout)
+}
+
+fn make_source_view(name: String) -> LinearLayout {
+    let src_vec = index::list_source_index(name.clone()).expect("Should return something :(");
+    let mut linear_layout = LinearLayout::vertical();
+    // Add header
+    let page_size = 5;
+    let source_size = 20;
+    let title_size = 30;
+    let url_size = 100;
+    linear_layout.add_child(
+        LinearLayout::horizontal()
+            .child(TextView::new("page").fixed_width(page_size))
+            .child(TextView::new("source").fixed_width(source_size))
+            .child(TextView::new("title").fixed_width(title_size))
+            .child(TextView::new("url").fixed_width(url_size)),
+    );
+    for i in src_vec.iter().rev() {
+        let mut h_layout = LinearLayout::horizontal();
+        h_layout.add_child(TextView::new(i.page_index.to_string()).fixed_width(page_size));
+        h_layout.add_child(TextView::new(i.source.clone()).fixed_width(source_size));
+        h_layout.add_child(TextView::new(i.title.clone()).fixed_width(title_size));
+        h_layout.add_child(TextView::new(i.url.to_string()).fixed_width(url_size));
+
+        let cloned_src = i.source.clone();
+        let cloned_index = i.page_index;
+
+        h_layout.add_child(Button::new("Open", move |_s| {
+            cli::open_source(&cloned_src, &Some(cloned_index)).expect("Failed to open source :(");
+        }));
+        linear_layout.add_child(h_layout);
+    }
+    linear_layout
 }

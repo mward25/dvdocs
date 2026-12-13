@@ -75,14 +75,7 @@ pub fn list_sources() -> Result<(), Box<dyn std::error::Error + 'static>> {
     let mut table = Table::new();
     table.set_header(vec!["Source", "URL", "Indexed"]);
     for (name, source) in sources_list.sources {
-        let indexed_str = match source.indexed {
-            Some(indexed) => match indexed {
-                true => "yes",
-                false => "yes",
-            },
-            None => "no",
-        };
-        table.add_row(vec![name, source.url.to_string(), indexed_str.to_string()]);
+        table.add_row(vec![name, source.url.to_string(), source.indexed_str()]);
     }
     println!("{table}");
     Ok(())
