@@ -352,7 +352,8 @@ fn index_file(
         match entry {
             Ok(path) => {
                 eprintln!("Indexing '{}'", path.display());
-                let path_str = path.clone().into_string().expect("Path should convert");
+                let file_url = Url::from_file_path(&path)
+                    .map_err(|_| IndexError::UnknownErr("Invalid file path".into()))?;
                 let file_string = fs::read_to_string(path)?;
                 index_page(
                     name,
@@ -360,7 +361,7 @@ fn index_file(
                     fields,
                     index_writer,
                     page_count,
-                    &path_str,
+                    file_url.as_str(),
                     file_string,
                 )?;
                 page_count += 1;
