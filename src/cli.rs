@@ -42,7 +42,19 @@ pub fn open_source(
     };
     Ok(())
 }
-pub fn index_source(name: &Option<String>) -> Result<(), Box<dyn std::error::Error + 'static>> {
+pub async fn index_source(
+    name: &Option<String>,
+) -> Result<(), Box<dyn std::error::Error + 'static>> {
+    index_source_custom_logger(name, |name_arg, url_arg| {
+        eprintln!("Indexing {name_arg}: {url_arg}");
+    })
+    .await
+}
+
+pub async fn index_source_custom_logger(
+    name: &Option<String>,
+    logger: impl Fn(&str, &str),
+) -> Result<(), Box<dyn std::error::Error>> {
     if name.is_none() {
         //@TODO Maybe have index without any args re-index.
         return Err("Name not specified!".into());
@@ -50,7 +62,7 @@ pub fn index_source(name: &Option<String>) -> Result<(), Box<dyn std::error::Err
     let name = name.clone().unwrap();
     let mut sources_list = config::sources::read_sources()?;
     let source = sources_list.get_source(&name)?;
-    index::index_source(name.clone(), source.url)?;
+    index::index_source(name.clone(), source.url, logger).await?;
     sources_list.flag_indexed(&name)?;
     sources::write_sources(&sources_list)?;
     Ok(())
