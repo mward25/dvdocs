@@ -279,6 +279,23 @@ fn index_page(
     Ok(())
 }
 
+fn website_specific_config(
+    website_url: &Url,
+    mut website: spider::website::Website,
+) -> spider::website::Website {
+    if website_url.domain().is_some() {
+        // Docs.rs seems to be picky. I wish they'd specify delays in they're robots.txt...
+        // Oh well, just manually delaying here.
+        if website_url.domain().unwrap() == "docs.rs" {
+            website
+                .configuration
+                .with_retry(3)
+                .with_delay(1000)
+                .with_concurrency_limit(Some(2));
+        }
+    }
+    website
+}
 async fn index_website(
     name: String,
     source_url: Url,
@@ -288,12 +305,23 @@ async fn index_website(
 ) -> Result<(), IndexError> {
     let mut website = spider::website::Website::new(source_url.as_ref());
     let host = source_url.host_str().unwrap_or("");
+    let port = source_url
+        .port()
+        .map(|p| format!(":{}", p))
+        .unwrap_or_default();
     let path = source_url.path();
-    let pattern = format!("^.*{}{}.*$", regex::escape(host), regex::escape(path));
+    let pattern = format!(
+        "^.*{}{}{}.*$",
+        regex::escape(host),
+        regex::escape(&port),
+        regex::escape(path)
+    );
     website
         .configuration
-        .with_whitelist_url(Some(vec![CompactString::from(pattern)]));
-    let mut rx = website.subscribe(10_000);
+        .with_whitelist_url(Some(vec![CompactString::from(pattern)]))
+        .with_respect_robots_txt(true);
+    website = website_specific_config(&source_url, website);
+    let mut rx = website.subscribe(0);
 
     // Run the crawl in the background so rx can drain pages as they are produced
     let crawl = tokio::spawn(async move { website.crawl().await });
@@ -302,6 +330,11 @@ async fn index_website(
     loop {
         match rx.recv().await {
             Ok(page) => {
+                if page.status_code.as_u16() == 429 {
+                    return Err(IndexError::UnknownErr(
+                        "429 Too Many Requests - crawl aborted".into(),
+                    ));
+                }
                 let page_url = page.get_url();
                 let html = page.get_html();
                 index_page(
@@ -391,4 +424,60 @@ pub async fn index_source(
         index_website(name, source_url, &fields, index_writer, logger).await?;
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use wiremock::{Mock, MockServer, ResponseTemplate, matchers::*};
+
+    #[tokio::test]
+    async fn test_429_aborts_crawl() {
+        let mock_server = MockServer::start().await;
+
+        // Root page with a link to page2
+        let root_html = r#"<html><body><a href="/page2">link</a></body></html>"#;
+        Mock::given(method("GET"))
+            .and(path("/"))
+            .respond_with(ResponseTemplate::new(200).set_body_string(root_html))
+            .mount(&mock_server)
+            .await;
+
+        // page2 returns 429
+        Mock::given(method("GET"))
+            .and(path("/page2"))
+            .respond_with(ResponseTemplate::new(429).set_body_string("Too Many Requests"))
+            .mount(&mock_server)
+            .await;
+
+        // robots.txt not found (404) is fine — spider treats it as "allow all"
+
+        let temp_dir = tempfile::tempdir().unwrap();
+        let fields = make_schema();
+        let tantivy_dir = tantivy::directory::MmapDirectory::open(&temp_dir).unwrap();
+        let index = tantivy::Index::open_or_create(tantivy_dir, fields.schema.clone()).unwrap();
+        let index_writer = index.writer(100_000_000).unwrap();
+
+        let source_url = Url::parse(&mock_server.uri()).unwrap();
+
+        let result = index_website(
+            "test-source".to_string(),
+            source_url,
+            &fields,
+            index_writer,
+            |_name: &str, _url: &str| {},
+        )
+        .await;
+
+        assert!(
+            result.is_err(),
+            "Expected crawl to fail when encountering 429"
+        );
+        let err_msg = format!("{}", result.unwrap_err());
+        assert!(
+            err_msg.contains("429"),
+            "Expected error message to mention 429, got: {}",
+            err_msg
+        );
+    }
 }
