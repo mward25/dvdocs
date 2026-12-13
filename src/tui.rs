@@ -5,6 +5,7 @@ use cursive::{
     view::{Nameable, Resizable},
     views::{Button, Dialog, EditView, LinearLayout, Panel, ScrollView, TextView},
 };
+use cursive_hjkl::HjklToDirectionWrapperView;
 
 use crate::{cli, config, index};
 
@@ -65,14 +66,14 @@ pub fn run_tui() -> Result<(), Box<dyn std::error::Error>> {
     // let mut select_view = SelectView::new().h_align(HAlign::Center);
     let sources_layout = get_sources_layout()?;
 
-    siv.add_layer(
+    siv.add_layer(HjklToDirectionWrapperView::new(
         LinearLayout::vertical()
             .child(TextView::new(
                 "Aloha, This is DvDocs, press 'n' to add a source, press q to quit",
             ))
             .child(sources_layout)
             .full_screen(),
-    );
+    ));
     siv.set_theme(Theme::terminal_default());
     siv.run();
     Ok(())
@@ -111,7 +112,9 @@ fn get_sources_layout() -> Result<LinearLayout, Box<dyn std::error::Error + 'sta
 
         if source.is_indexed() {
             linear_layout.add_child(Button::new("Open", move |s| {
-                s.add_layer(Panel::new(ScrollView::new(make_source_view(name.clone()))));
+                s.add_layer(HjklToDirectionWrapperView::new(Panel::new(
+                    ScrollView::new(make_source_view(name.clone())),
+                )));
             }))
         }
     }
