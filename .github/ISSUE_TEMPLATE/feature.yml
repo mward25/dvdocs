@@ -23,7 +23,7 @@ body:
       required: false
 
   - type: textarea
-    id: why
+    id: notes
     attributes:
       label: Notes
       description: List additional context here.
@@ -41,4 +41,4 @@ body:
         - CLI
         - TUI & CLI
     validations:
-      required: True
+      required: true

@@ -14,7 +14,7 @@ body:
       required: true
 
   - type: textarea
-    id: why
+    id: notes
     attributes:
       label: Notes
       description: List additional context here.
