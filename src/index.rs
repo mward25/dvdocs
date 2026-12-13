@@ -6,7 +6,7 @@ use std::{
 
 use comfy_table::Table;
 use readable_rs::ExtractOptions;
-use spider::{compact_str::CompactString, tokio};
+use spider::compact_str::CompactString;
 use tantivy::{
     ReloadPolicy, TantivyDocument,
     collector::TopDocs,
@@ -279,11 +279,12 @@ fn index_page(
     Ok(())
 }
 
-fn index_website(
+async fn index_website(
     name: String,
     source_url: Url,
     fields: &SchemaFields,
     mut index_writer: tantivy::IndexWriter,
+    logger: impl Fn(&str, &str),
 ) -> Result<(), IndexError> {
     let mut website = spider::website::Website::new(source_url.as_ref());
     let host = source_url.host_str().unwrap_or("");
@@ -293,49 +294,44 @@ fn index_website(
         .configuration
         .with_whitelist_url(Some(vec![CompactString::from(pattern)]));
     let mut rx = website.subscribe(10_000);
-    let rt = tokio::runtime::Builder::new_current_thread()
-        .enable_all()
-        .build()?;
-    rt.block_on(async {
-        // Run the crawl in the background so rx can drain pages as they are produced
-        let crawl = tokio::spawn(async move { website.crawl().await });
 
-        let mut page_count = 0;
-        loop {
-            match rx.recv().await {
-                Ok(page) => {
-                    let page_url = page.get_url();
-                    let html = page.get_html();
-                    index_page(
-                        &name,
-                        &source_url,
-                        fields,
-                        &index_writer,
-                        page_count,
-                        page_url,
-                        html,
-                    )?;
-                    eprintln!("Indexed {}, {}", name, page_url);
-                    page_count += 1;
-                }
-                Err(tokio::sync::broadcast::error::RecvError::Lagged(n)) => {
-                    eprintln!("Warning: lagged behind by {} pages", n);
-                    continue;
-                }
-                Err(tokio::sync::broadcast::error::RecvError::Closed) => {
-                    eprintln!("Channel closed, crawl finished.");
-                    break;
-                }
+    // Run the crawl in the background so rx can drain pages as they are produced
+    let crawl = tokio::spawn(async move { website.crawl().await });
+
+    let mut page_count = 0;
+    loop {
+        match rx.recv().await {
+            Ok(page) => {
+                let page_url = page.get_url();
+                let html = page.get_html();
+                index_page(
+                    &name,
+                    &source_url,
+                    fields,
+                    &index_writer,
+                    page_count,
+                    page_url,
+                    html,
+                )?;
+                logger(&name, page_url);
+                page_count += 1;
+            }
+            Err(tokio::sync::broadcast::error::RecvError::Lagged(n)) => {
+                logger("Warning: lagged behind by pages", n.to_string().as_str());
+                continue;
+            }
+            Err(tokio::sync::broadcast::error::RecvError::Closed) => {
+                logger("Channel closed, crawl finished.", "");
+                break;
             }
         }
+    }
 
-        // Ensure the crawl has fully finished before committing
-        crawl
-            .await
-            .map_err(|e| IndexError::UnknownErr(e.to_string()))?;
-        index_writer.commit()?;
-        Ok::<(), IndexError>(())
-    })?;
+    // Ensure the crawl has fully finished before committing
+    crawl
+        .await
+        .map_err(|e| IndexError::UnknownErr(e.to_string()))?;
+    index_writer.commit()?;
     Ok(())
 }
 
@@ -344,6 +340,7 @@ fn index_file(
     source_url: &Url,
     fields: &SchemaFields,
     index_writer: &tantivy::IndexWriter,
+    logger: impl Fn(&str, &str),
 ) -> Result<(), IndexError> {
     let mut page_count = 0;
     let _: () = for entry in glob((source_url.path().to_string() + "/**/*.html").as_str())
@@ -351,7 +348,7 @@ fn index_file(
     {
         match entry {
             Ok(path) => {
-                eprintln!("Indexing '{}'", path.display());
+                logger(name, &path.to_string_lossy());
                 let file_url = Url::from_file_path(&path)
                     .map_err(|_| IndexError::UnknownErr("Invalid file path".into()))?;
                 let file_string = fs::read_to_string(path)?;
@@ -374,7 +371,11 @@ fn index_file(
     Ok(())
 }
 
-pub fn index_source(name: String, source_url: Url) -> Result<(), IndexError> {
+pub async fn index_source(
+    name: String,
+    source_url: Url,
+    logger: impl Fn(&str, &str),
+) -> Result<(), IndexError> {
     ensure_index_path()?;
     let index_path = get_index_path()?;
 
@@ -384,10 +385,10 @@ pub fn index_source(name: String, source_url: Url) -> Result<(), IndexError> {
     let index = open_tantivy(&fields.schema, tantivy_dir)?;
     let mut index_writer: tantivy::IndexWriter = index.writer(100_000_000)?;
     if source_url.scheme() == "file" {
-        index_file(&name, &source_url, &fields, &index_writer)?;
+        index_file(&name, &source_url, &fields, &index_writer, logger)?;
         index_writer.commit()?;
     } else if source_url.scheme() == "http" || source_url.scheme() == "https" {
-        index_website(name, source_url, &fields, index_writer)?;
+        index_website(name, source_url, &fields, index_writer, logger).await?;
     }
     Ok(())
 }

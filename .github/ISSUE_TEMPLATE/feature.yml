@@ -22,14 +22,23 @@ body:
     validations:
       required: false
 
+  - type: textarea
+    id: why
+    attributes:
+      label: Notes
+      description: List additional context here.
+    validations:
+      required: false
+
   - type: dropdown
     id: context
     attributes:
       label: Context
       description: Where does this feature apply?
       options:
+        - N/A
         - TUI
         - CLI
         - TUI & CLI
     validations:
-      required: false
+      required: True

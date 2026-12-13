@@ -41,7 +41,8 @@ enum Commands {
     Tui {},
 }
 
-fn main() -> Result<(), Box<dyn std::error::Error>> {
+#[tokio::main]
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Ensure necessary directories are created so we don't have to worry about 'em :D
     config::utils::ensure_dvdoc_config_dir()?;
     config::sources::ensure_sources_config_file()?;
@@ -55,7 +56,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             cli::open_source(name, page)?;
         }
         Commands::Index { name } => {
-            cli::index_source(name)?;
+            cli::index_source(name).await?;
         }
         Commands::Search { name, query } => {
             cli::search(name, query)?;

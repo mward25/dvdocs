@@ -13,14 +13,23 @@ body:
     validations:
       required: true
 
+  - type: textarea
+    id: why
+    attributes:
+      label: Notes
+      description: List additional context here.
+    validations:
+      required: false
+
   - type: dropdown
     id: context
     attributes:
       label: Context
       description: Where did you encounter this bug?
       options:
+        - N/A
         - TUI
         - CLI
         - TUI & CLI
     validations:
-      required: false
+      required: true

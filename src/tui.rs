@@ -1,8 +1,9 @@
 use cursive::{
     align::HAlign,
     event::Key,
+    reexports::log,
     theme::Theme,
-    view::{Nameable, Resizable},
+    view::{Nameable, Resizable, ScrollStrategy},
     views::{Button, Dialog, EditView, LinearLayout, Panel, ScrollView, TextView},
 };
 use cursive_hjkl::HjklToDirectionWrapperView;
@@ -11,6 +12,7 @@ use crate::{cli, config, index};
 
 pub fn run_tui() -> Result<(), Box<dyn std::error::Error>> {
     let mut siv = cursive::default();
+    cursive::logger::init();
     siv.add_global_callback('q', |s| {
         s.quit();
     });
@@ -59,10 +61,7 @@ pub fn run_tui() -> Result<(), Box<dyn std::error::Error>> {
 
                     cli::add_source(&Some(source_url), &Some(source_name_str))
                         .expect("Error adding source :(");
-                    while s.screen().len() > 1 {
-                        s.pop_layer();
-                    }
-                    s.add_layer(make_main_view().unwrap());
+                    refresh_main_view(s);
                 }),
         );
     });
@@ -126,20 +125,59 @@ fn get_sources_layout() -> Result<LinearLayout, Box<dyn std::error::Error + 'sta
             let cloned_name = name.clone();
             row.add_child(Button::new("Index", move |s| {
                 print!("Indexing {cloned_name}, this may take some time");
-                if cli::index_source(&Some(cloned_name.clone())).is_err() {
-                    // Err :(
-                    eprintln!("Error indexing sources :(");
-                    return;
-                }
-                while s.screen().len() > 1 {
-                    s.pop_layer();
-                }
-                s.add_layer(make_main_view().unwrap());
+                let done_sink = s.cb_sink().clone();
+                let log_sink = s.cb_sink().clone();
+                let cloned_name = cloned_name.clone();
+                tokio::spawn(async move {
+                    let binding = Some(cloned_name);
+                    let cloned_sink = log_sink.clone();
+                    let result = cli::index_source_custom_logger(&binding, move |name_arg, url_arg| {
+                            //let cloned_sink = cloned_sink.clone();
+                            let cloned_name = name_arg.to_string().clone();
+                            let url_cloned = url_arg.to_string().clone();
+                            cloned_sink.send(
+                                Box::new(move |s| {
+                                    s.call_on_name("index-log", move |view: &mut TextView| {
+                                        view.append(format!("Indexing {cloned_name}: {url_cloned}\n"))
+                                    });
+                                })
+                            ).expect("Hopefully the log sync worked :D");
+                    }).await;
+                    if result.is_err() {
+                        log::error!("Error indexing sources: '{}'", result.err().unwrap())
+                    } else {
+                        done_sink.send(Box::new(
+                            |s| {
+                                refresh_main_view(s);
+                            }
+                        )).expect("IDK why this would be an err... but I guess it was if your seeings this.");
+                    }
+                });
+                let mut scrollview = ScrollView::new(TextView::new("").with_name("index-log"));
+                scrollview.set_scroll_strategy(ScrollStrategy::StickToBottom);
+                s.add_layer(
+                    Panel::new(
+                        LinearLayout::vertical()
+                            .child(TextView::new(
+                                "Indexing, may take some time. Go get your self a coffee    "
+                            ))
+                            .child(
+                                scrollview
+                            )
+                    )
+                );
             }))
         }
         linear_layout.add_child(row);
     }
     Ok(linear_layout)
+}
+
+fn refresh_main_view(s: &mut cursive::Cursive) {
+    while s.screen().len() > 1 {
+        s.pop_layer();
+    }
+    s.add_layer(make_main_view().unwrap());
 }
 
 fn make_source_view(name: String) -> LinearLayout {
