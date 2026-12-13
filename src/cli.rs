@@ -76,9 +76,9 @@ pub fn search(
     let _: () = if name.is_some() {
         // Verify the source exists
         let _ = sources_list.get_source(&name.clone().unwrap())?;
-        index::search_source(&Some(name.to_owned().unwrap()), query)?;
+        index::search_source_table_output(&Some(name.to_owned().unwrap()), query)?;
     } else {
-        index::search_source(&None, query)?;
+        index::search_source_table_output(&None, query)?;
     };
     Ok(())
 }
