@@ -59,7 +59,10 @@ pub fn run_tui() -> Result<(), Box<dyn std::error::Error>> {
 
                     cli::add_source(&Some(source_url), &Some(source_name_str))
                         .expect("Error adding source :(");
-                    s.pop_layer();
+                    while s.screen().len() > 1 {
+                        s.pop_layer();
+                    }
+                    s.add_layer(make_main_view().unwrap());
                 }),
         );
     });
@@ -87,7 +90,7 @@ fn get_sources_layout() -> Result<LinearLayout, Box<dyn std::error::Error + 'sta
     let sources_list = config::sources::read_sources()?;
     let mut linear_layout = LinearLayout::vertical();
     let col1_width = 10;
-    let col2_width = 100;
+    let col2_width = 70;
     let col3_width = 8;
     // Header
     linear_layout.add_child(
