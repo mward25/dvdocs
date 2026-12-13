@@ -34,6 +34,18 @@ pub struct Source {
     pub indexed: Option<bool>,
 }
 
+impl Source {
+    pub fn indexed_str(&self) -> String {
+        match self.indexed {
+            Some(indexed) => match indexed {
+                true => "yes".into(),
+                false => "no".into(),
+            },
+            None => "no".into(),
+        }
+    }
+}
+
 #[derive(Serialize, Deserialize)]
 pub struct Sources {
     /// Name -> Source

@@ -1,10 +1,11 @@
 use cursive::{
+    align::HAlign,
     theme::Theme,
-    view::Nameable,
-    views::{Dialog, EditView, LinearLayout, TextView},
+    view::{Nameable, Resizable},
+    views::{Button, Dialog, EditView, LinearLayout, TextView},
 };
 
-use crate::cli;
+use crate::{cli, config};
 
 pub fn run_tui() -> Result<(), Box<dyn std::error::Error>> {
     let mut siv = cursive::default();
@@ -53,9 +54,32 @@ pub fn run_tui() -> Result<(), Box<dyn std::error::Error>> {
                 }),
         );
     });
-    siv.add_layer(TextView::new(
-        "Hey there, This is DvDocs, press 'n' to add a source, press q to quit",
-    ));
+    // let mut select_view = SelectView::new().h_align(HAlign::Center);
+    let sources_list = config::sources::read_sources()?;
+    //
+    let mut linear_layout = LinearLayout::vertical();
+    for (name, source) in sources_list.sources {
+        linear_layout.add_child(
+            LinearLayout::horizontal()
+                .child(TextView::new(name).fixed_width(10))
+                .child(TextView::new(source.url.to_string()).fixed_width(100))
+                .child(
+                    TextView::new(source.indexed_str())
+                        .h_align(HAlign::Right)
+                        .fixed_width(4),
+                )
+                .child(TextView::new("  "))
+                .child(Button::new("Open", |_s| {})),
+        );
+    }
+
+    siv.add_layer(
+        LinearLayout::vertical()
+            .child(TextView::new(
+                "Aloha, This is DvDocs, press 'n' to add a source, press q to quit",
+            ))
+            .child(linear_layout),
+    );
     siv.set_theme(Theme::terminal_default());
     siv.run();
     Ok(())
