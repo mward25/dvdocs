@@ -44,6 +44,15 @@ impl Source {
             None => "no".into(),
         }
     }
+    pub fn is_indexed(&self) -> bool {
+        match self.indexed {
+            Some(indexed) => match indexed {
+                true => true,
+                false => false,
+            },
+            None => false,
+        }
+    }
 }
 
 #[derive(Serialize, Deserialize)]
