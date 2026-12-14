@@ -19,7 +19,7 @@ thiserror = "2.0.21"
 readable-rs = "0.2.3"
 glob = "0.3.4"
 html2text = "0.17.4"
-spider =  { version = "2.54.9", features = ["regex"]}
+spider =  { version = "2.54.9", features = ["regex", "smart", "webdriver"]}
 regex = "1.13.2"
 comfy-table = "8.0.1"
 cursive = "0.21.1"

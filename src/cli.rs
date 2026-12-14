@@ -1,5 +1,6 @@
-use comfy_table::Table;
 use std::str::FromStr;
+
+use comfy_table::Table;
 use url::Url;
 
 use crate::{
@@ -17,7 +18,7 @@ pub fn add_source(
     }
     let mut url = url.clone().unwrap();
     if !url.contains(":") {
-        url = "file://".to_string() + &url;
+        url = "file://".to_string() + url.as_str();
     }
     let mut sources_list = config::sources::read_sources()?;
     let source_name = name.clone().unwrap_or_else(|| url.clone());

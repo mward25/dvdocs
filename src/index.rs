@@ -310,6 +310,8 @@ async fn index_website(
     logger: impl Fn(&str, &str),
 ) -> Result<(), IndexError> {
     let mut website = spider::website::Website::new(source_url.as_ref());
+
+    website.with_webdriver(Default::default());
     let host = source_url.host_str().unwrap_or("");
     let port = source_url
         .port()
