@@ -32,16 +32,14 @@ pub struct Source {
     /// Location
     pub url: Url,
     pub indexed: Option<bool>,
+    pub offline: Option<bool>,
 }
 
 impl Source {
-    pub fn indexed_str(&self) -> String {
-        match self.indexed {
-            Some(indexed) => match indexed {
-                true => "yes".into(),
-                false => "no".into(),
-            },
-            None => "no".into(),
+    pub fn indexed_str(&self) -> &str {
+        match self.is_indexed() {
+            true => "yes",
+            false => "no",
         }
     }
     pub fn is_indexed(&self) -> bool {
@@ -51,6 +49,21 @@ impl Source {
                 false => false,
             },
             None => false,
+        }
+    }
+    pub fn is_offline(&self) -> bool {
+        match self.offline {
+            Some(offline) => match offline {
+                true => true,
+                false => false,
+            },
+            None => false,
+        }
+    }
+    pub fn offline_str(&self) -> &str {
+        match self.is_offline() {
+            true => "yes",
+            false => "no",
         }
     }
 }
@@ -80,6 +93,7 @@ impl Sources {
                 Source {
                     url: url.clone(),
                     indexed: None,
+                    offline: None,
                 },
             );
             Ok(())

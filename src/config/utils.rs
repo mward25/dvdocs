@@ -31,6 +31,18 @@ pub fn get_dvdocs_cache_dir() -> io::Result<path::PathBuf> {
 
     Ok(cache_dir.unwrap().join("dvdoc"))
 }
+pub fn get_dvdocs_data_dir() -> io::Result<path::PathBuf> {
+    let data_dir = dirs::data_dir();
+
+    if data_dir.is_none() {
+        eprintln!("Error: cache dir is none!");
+        return Err(io::Error::other(
+            "IDK why a cache dir didn't exist... this is weird...",
+        ));
+    }
+
+    Ok(data_dir.unwrap().join("dvdoc"))
+}
 #[cfg(test)]
 mod tests {
     use super::*;

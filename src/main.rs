@@ -1,7 +1,9 @@
 mod cli;
+mod cloner;
 mod config;
 mod index;
 mod tui;
+mod util;
 
 use clap::{Parser, Subcommand};
 
@@ -29,6 +31,8 @@ enum Commands {
     },
     #[command(about = "Indexes a source")]
     Index { name: Option<String> },
+    #[command(about = "Makes an offline clone of a source")]
+    Clone { name: String },
     #[command(about = "Searches A source")]
     Search {
         query: String,
@@ -66,6 +70,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         Commands::List {} => {
             cli::list_sources()?;
+        }
+        Commands::Clone { name } => {
+            cli::clone_source(name).await?;
         }
     }
     Ok(())
