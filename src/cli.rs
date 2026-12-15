@@ -4,6 +4,7 @@ use comfy_table::Table;
 use url::Url;
 
 use crate::{
+    cloner,
     config::{self, sources},
     index,
 };
@@ -86,10 +87,33 @@ pub fn search(
 pub fn list_sources() -> Result<(), Box<dyn std::error::Error + 'static>> {
     let sources_list = config::sources::read_sources()?;
     let mut table = Table::new();
-    table.set_header(vec!["Source", "URL", "Indexed"]);
+    table.set_header(vec!["Source", "URL", "Indexed", "Cloned"]);
     for (name, source) in sources_list.sources {
-        table.add_row(vec![name, source.url.to_string(), source.indexed_str()]);
+        table.add_row(vec![
+            name,
+            source.url.to_string(),
+            source.indexed_str().to_string(),
+            source.offline_str().to_string(),
+        ]);
     }
     println!("{table}");
+    Ok(())
+}
+pub async fn clone_source(name: &str) -> Result<(), Box<dyn std::error::Error + 'static>> {
+    let mut sources_list = config::sources::read_sources()?;
+    if !sources_list.has_source(name) {
+        return Err(format!("No source found '{name}'").into());
+    }
+    let source = sources_list.get_source(name)?;
+    eprint!("Cloning {name}. This may take some time");
+    cloner::clone_source(name, &source.url, true).await?;
+    eprint!("Successfully cloned {name}.");
+    // Update config
+    sources_list
+        .sources
+        .get_mut(name)
+        .expect("Checked with has_source, so get_mut should return true.")
+        .offline = Some(true);
+    sources::write_sources(&sources_list)?;
     Ok(())
 }

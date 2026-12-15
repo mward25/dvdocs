@@ -17,7 +17,10 @@ use url::Url;
 
 use glob::{GlobError, glob};
 
-use crate::config::{sources::Source, utils::get_dvdocs_cache_dir};
+use crate::{
+    config::{sources::Source, utils::get_dvdocs_cache_dir},
+    util::website_specific_config,
+};
 
 #[derive(thiserror::Error, Debug)]
 pub enum IndexError {
@@ -285,23 +288,6 @@ fn index_page(
     Ok(())
 }
 
-fn website_specific_config(
-    website_url: &Url,
-    mut website: spider::website::Website,
-) -> spider::website::Website {
-    if website_url.domain().is_some() {
-        // Docs.rs seems to be picky. I wish they'd specify delays in they're robots.txt...
-        // Oh well, just manually delaying here.
-        if website_url.domain().unwrap() == "docs.rs" {
-            website
-                .configuration
-                .with_retry(3)
-                .with_delay(1000)
-                .with_concurrency_limit(Some(2));
-        }
-    }
-    website
-}
 async fn index_website(
     name: String,
     source_url: Url,
