@@ -2,7 +2,6 @@ use std::{
     ffi::CString, fs, io::{self}, path::PathBuf, process::Stdio,
 };
 
-use tokio::process::Command;
 use url::Url;
 
 use crate::config::utils::get_dvdocs_data_dir;
@@ -40,7 +39,7 @@ pub fn get_std_type(output_log: bool) -> Stdio {
     }
 }
 
-pub async fn clone_source(name: &str, url: &Url, output_log: bool) -> Result<(), CloneError> {
+pub async fn clone_source(name: &str, url: &Url, _output_log: bool) -> Result<(), CloneError> {
     ensure_cloner_path_for_name(name)?;
     let cloner_path = get_cloner_path_for_name(name)?;
     // Around 50 megabytes
