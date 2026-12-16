@@ -142,7 +142,7 @@ pub struct SourceIndex {
     pub url: Url,
     pub score: f32,
 }
-pub fn list_source_index(name: String) -> Result<Vec<SourceIndex>, IndexError> {
+pub fn list_source_index(name: String, limit: Option<i32>) -> Result<Vec<SourceIndex>, IndexError> {
     ensure_index_path()?;
     let index_path = get_index_path()?;
     let fields = make_schema();
@@ -160,7 +160,7 @@ pub fn list_source_index(name: String) -> Result<Vec<SourceIndex>, IndexError> {
             tantivy::Term::from_field_text(fields.source, &name),
             IndexRecordOption::Basic,
         ),
-        &TopDocs::with_limit(4096).order_by_score(),
+        &TopDocs::with_limit(limit.unwrap_or(4096) as usize).order_by_score(),
     )?;
     let indices = fields2vec_index(fields, searcher, top_docs)?;
     Ok(indices)
