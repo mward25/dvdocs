@@ -1,8 +1,5 @@
 use std::{
-    fs,
-    io::{self},
-    path::PathBuf,
-    process::Stdio,
+    ffi::CString, fs, io::{self}, path::PathBuf, process::Stdio,
 };
 
 use tokio::process::Command;
@@ -49,15 +46,17 @@ pub async fn clone_source(name: &str, url: &Url, output_log: bool) -> Result<(),
     // Around 50 megabytes
     let maximum_size = 50_000_000;
     let mut args = vec![
-        format!("--max-files={maximum_size}"),
+        CString::new(format!("--max-files={maximum_size}")).unwrap(),
         //"--single-file".to_string(),
-        "-q".to_owned(),
-        "-c8".to_owned(),
-        "-%c5".to_owned(),
-        "-%k".to_owned(),
-        "--update".to_string(),
+        CString::new("-q").unwrap(),
+        CString::new("-c8").unwrap(),
+        CString::new("-%c5").unwrap(),
+        CString::new("-%k").unwrap(),
+        CString::new("--update").unwrap(),
         // "--verbose".to_string(),
-        url.to_string(),
+        CString::new(url.to_string()).unwrap(),
+        CString::new("--path").unwrap(),
+        CString::new(cloner_path.to_str().expect("Path should be able to be str :(")).unwrap(),
         //"-n".to_owned(),
     ];
     // Make sure external resources can be gotten.
@@ -66,19 +65,20 @@ pub async fn clone_source(name: &str, url: &Url, output_log: bool) -> Result<(),
         "+*.jpeg", "+*.gif", "+*.svg", "+*.webp", "+*.ico",
     ];
     for filter in filters {
-        args.push(filter.to_owned());
+        args.push(CString::new(filter).unwrap());
     }
-    // Disable output for now.
-    let mut httrack_process = Command::new("httrack")
-        .current_dir(cloner_path)
-        .args(args)
-        .stdin(Stdio::null())
-        .stderr(get_std_type(output_log))
-        .stdout(get_std_type(output_log))
-        .spawn()?;
-    httrack_process
-        .wait()
-        .await
-        .expect("Err encountered while executing httrack process");
+    httrack_sys::run_hts_cli(&args);
+    // // Disable output for now.
+    // let mut httrack_process = Command::new("httrack")
+    //     .current_dir(cloner_path)
+    //     .args(args)
+    //     .stdin(Stdio::null())
+    //     .stderr(get_std_type(output_log))
+    //     .stdout(get_std_type(output_log))
+    //     .spawn()?;
+    // httrack_process
+    //     .wait()
+    //     .await
+    //     .expect("Err encountered while executing httrack process");
     Ok(())
 }
