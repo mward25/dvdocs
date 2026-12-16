@@ -26,6 +26,7 @@ cursive = "0.21.1"
 cursive-hjkl = "0.2.0"
 tokio = { version = "1.54.2", features = ["rt-multi-thread", "macros"] }
 sanitize-filename = "0.6.0"
+httrack-sys = "3.50.5"
 
 [dev-dependencies]
 wiremock = "0.6"
