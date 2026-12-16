@@ -1,8 +1,11 @@
 use std::{
-    ffi::CString, fs, io::{self}, path::PathBuf, process::Stdio,
+    ffi::CString,
+    fs,
+    io::{self},
+    path::PathBuf,
+    process::Stdio,
 };
 
-use tokio::process::Command;
 use url::Url;
 
 use crate::config::utils::get_dvdocs_data_dir;
@@ -13,26 +16,26 @@ pub enum CloneError {
     Io(#[from] io::Error),
 }
 
-fn _ensure_cloner_path() -> Result<(), io::Error> {
+pub fn ensure_cloner_path() -> Result<(), io::Error> {
     let cloner_path = get_cloner_path()?;
     fs::create_dir_all(cloner_path)?;
     Ok(())
 }
-fn get_cloner_path() -> io::Result<PathBuf> {
+pub fn get_cloner_path() -> io::Result<PathBuf> {
     let data_path = get_dvdocs_data_dir()?;
     let data_path = data_path.join("clones");
     Ok(data_path)
 }
 
-fn ensure_cloner_path_for_name(name: &str) -> Result<(), io::Error> {
+pub fn ensure_cloner_path_for_name(name: &str) -> Result<(), io::Error> {
     let cloner_path = get_cloner_path_for_name(name)?;
     fs::create_dir_all(cloner_path)?;
     Ok(())
 }
-fn get_cloner_path_for_name(name: &str) -> io::Result<PathBuf> {
+pub fn get_cloner_path_for_name(name: &str) -> io::Result<PathBuf> {
     Ok(get_cloner_path()?.join(sanitize_filename::sanitize(name)))
 }
-pub fn get_std_type(output_log: bool) -> Stdio {
+pub fn _get_std_type(output_log: bool) -> Stdio {
     if output_log {
         Stdio::inherit()
     } else {
@@ -40,7 +43,7 @@ pub fn get_std_type(output_log: bool) -> Stdio {
     }
 }
 
-pub async fn clone_source(name: &str, url: &Url, output_log: bool) -> Result<(), CloneError> {
+pub async fn clone_source(name: &str, url: &Url, _output_log: bool) -> Result<(), CloneError> {
     ensure_cloner_path_for_name(name)?;
     let cloner_path = get_cloner_path_for_name(name)?;
     // Around 50 megabytes
@@ -56,7 +59,12 @@ pub async fn clone_source(name: &str, url: &Url, output_log: bool) -> Result<(),
         // "--verbose".to_string(),
         CString::new(url.to_string()).unwrap(),
         CString::new("--path").unwrap(),
-        CString::new(cloner_path.to_str().expect("Path should be able to be str :(")).unwrap(),
+        CString::new(
+            cloner_path
+                .to_str()
+                .expect("Path should be able to be str :("),
+        )
+        .unwrap(),
         //"-n".to_owned(),
     ];
     // Make sure external resources can be gotten.

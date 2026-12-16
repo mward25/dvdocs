@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html lang="en">
+    <h1>Sources</h1>
+    <nav>
+        {%for source in sources %}
+        <ul>
+            <li><a href="{{source.href}}">{{source.name}}</a></li>
+        </ul>
+        {% endfor %}
+    </nav>
+</html>

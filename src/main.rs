@@ -2,15 +2,33 @@ mod cli;
 mod cloner;
 mod config;
 mod index;
+mod server;
 mod tui;
 mod util;
 
+use std::{
+    os::unix::process::CommandExt,
+    process::{Command, Stdio},
+};
+
 use clap::{Parser, Subcommand};
+
+use crate::server::detect_running;
 
 #[derive(Parser)]
 struct Cli {
     #[command(subcommand)]
     command: Commands,
+}
+
+#[derive(Subcommand)]
+enum ServeCommands {
+    #[command(about = "Run the actual server process")]
+    Start {},
+    #[command(about = "Start server if it has not already started")]
+    Up {},
+    #[command(about = "Stop server if it's started")]
+    Down {},
 }
 
 #[derive(Subcommand)]
@@ -43,6 +61,11 @@ enum Commands {
     List {},
     #[command(about = "Launch TUI")]
     Tui {},
+    #[command(about = "Start Server")]
+    Serve {
+        #[command(subcommand)]
+        cmd: ServeCommands,
+    },
 }
 
 #[tokio::main]
@@ -73,6 +96,33 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         Commands::Clone { name } => {
             cli::clone_source(name).await?;
+        }
+        Commands::Serve { cmd } => {
+            match cmd {
+                ServeCommands::Start {} => server::start().await,
+                ServeCommands::Up {} => {
+                    if !detect_running() {
+                        Command::new(std::env::current_exe()?)
+                            .args(["serve", "start"])
+                            .stdin(Stdio::null())
+                            .stdout(Stdio::null())
+                            .stderr(Stdio::null())
+                            // Detach process
+                            .process_group(0)
+                            .spawn()?;
+                        eprintln!("Serving on '{}'", server::default_server_url());
+                    } else {
+                        eprintln!("Server already started. Ignored.");
+                    }
+                }
+                ServeCommands::Down {} => {
+                    if !detect_running() {
+                        return Err("Err: Cannot stop server that's not running".into());
+                    } else {
+                        server::stop();
+                    }
+                }
+            }
         }
     }
     Ok(())
