@@ -10,6 +10,10 @@ use cursive_hjkl::HjklToDirectionWrapperView;
 
 use crate::{cli, config, index};
 
+pub fn input_view<T>(view: T) -> HjklToDirectionWrapperView<T> {
+    HjklToDirectionWrapperView::new(view)
+}
+
 pub fn run_tui() -> Result<(), Box<dyn std::error::Error>> {
     let mut siv = cursive::default();
     cursive::logger::init();
@@ -75,7 +79,7 @@ fn make_main_view() -> Result<
     HjklToDirectionWrapperView<cursive::views::ResizedView<LinearLayout>>,
     Box<dyn std::error::Error + 'static>,
 > {
-    Ok(HjklToDirectionWrapperView::new(
+    Ok(input_view(
         LinearLayout::vertical()
             .child(TextView::new(
                 "Aloha, This is DvDocs, press 'n' to add a source, press q to quit",
@@ -202,34 +206,38 @@ fn make_source_view_for_source(name: String) -> OnEventView<LinearLayout> {
 
 fn add_search_layer(name: &Option<String>, s: &mut cursive::Cursive) {
     let name2 = name.clone();
-    s.add_layer(
-        Panel::new(
-            LinearLayout::vertical()
-                .child(TextView::new("Search view"))
-                .child(
-                    EditView::new()
-                        .on_edit(move |s, field, _field_size| {
-                            s.call_on_name("source_query_layout", |layout: &mut LinearLayout| {
-                                let sources_query_idx =
-                                    layout.find_child_from_name("sources_query_list");
-                                if let Some(sources_query_idx) = sources_query_idx {
-                                    layout.remove_child(sources_query_idx);
-                                }
+    s.add_layer(input_view(search_view(name2)));
+}
 
-                                layout.add_child(
-                                    make_source_view(
-                                        index::search_source(&name2.clone(), field).unwrap(),
-                                    )
-                                    .with_name("sources_query_list"),
-                                );
-                            });
-                        })
-                        .with_name("source_query"),
-                )
-                .with_name("source_query_layout"),
-        )
-        .full_width(),
-    );
+fn search_view(
+    name: Option<String>,
+) -> cursive::views::ResizedView<Panel<cursive::views::NamedView<LinearLayout>>> {
+    Panel::new(
+        LinearLayout::vertical()
+            .child(TextView::new("Search view"))
+            .child(
+                EditView::new()
+                    .on_edit(move |s, field, _field_size| {
+                        s.call_on_name("source_query_layout", |layout: &mut LinearLayout| {
+                            let sources_query_idx =
+                                layout.find_child_from_name("sources_query_list");
+                            if let Some(sources_query_idx) = sources_query_idx {
+                                layout.remove_child(sources_query_idx);
+                            }
+
+                            layout.add_child(
+                                make_source_view(
+                                    index::search_source(&name.clone(), field).unwrap(),
+                                )
+                                .with_name("sources_query_list"),
+                            );
+                        });
+                    })
+                    .with_name("source_query"),
+            )
+            .with_name("source_query_layout"),
+    )
+    .full_width()
 }
 fn make_source_view(src_vec: Vec<index::SourceIndex>) -> Panel<ScrollView<LinearLayout>> {
     let mut linear_layout = LinearLayout::vertical();
