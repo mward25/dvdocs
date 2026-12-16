@@ -16,21 +16,21 @@ use crate::{
     config,
 };
 
-#[derive(Eq, PartialEq, Ord)]
+#[derive(Eq, PartialEq, Ord, PartialOrd)]
 struct Clone {
     href: String,
     name: String,
 }
 
-impl PartialOrd for Clone {
-    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
-        match self.href.partial_cmp(&other.href) {
-            Some(core::cmp::Ordering::Equal) => {}
-            ord => return ord,
-        }
-        self.name.partial_cmp(&other.name)
-    }
-}
+// impl PartialOrd for Clone {
+//     fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+//         match self.href.partial_cmp(&other.href) {
+//             Some(core::cmp::Ordering::Equal) => {}
+//             ord => return ord,
+//         }
+//         self.name.partial_cmp(&other.name)
+//     }
+// }
 #[derive(Template)]
 #[template(path = "clones.jinja.html")]
 struct ClonesTemplate<'a> {

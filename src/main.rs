@@ -2,6 +2,7 @@ mod cli;
 mod cloner;
 mod config;
 mod index;
+mod server;
 mod tui;
 mod util;
 
@@ -22,7 +23,7 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum ServeCommands {
-    #[command(about = "Run the actual server proccess")]
+    #[command(about = "Run the actual server process")]
     Start {},
     #[command(about = "Start server if it has not already started")]
     Up {},
@@ -106,7 +107,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                             .stdin(Stdio::null())
                             .stdout(Stdio::null())
                             .stderr(Stdio::null())
-                            // Detatch proccess
+                            // Detach process
                             .process_group(0)
                             .spawn()?;
                         eprintln!("Serving on '{}'", server::default_server_url());

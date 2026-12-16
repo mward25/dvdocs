@@ -1,5 +1,9 @@
 use std::{
-    ffi::CString, fs, io::{self}, path::PathBuf, process::Stdio,
+    ffi::CString,
+    fs,
+    io::{self},
+    path::PathBuf,
+    process::Stdio,
 };
 
 use url::Url;
@@ -31,7 +35,7 @@ pub fn ensure_cloner_path_for_name(name: &str) -> Result<(), io::Error> {
 pub fn get_cloner_path_for_name(name: &str) -> io::Result<PathBuf> {
     Ok(get_cloner_path()?.join(sanitize_filename::sanitize(name)))
 }
-pub fn get_std_type(output_log: bool) -> Stdio {
+pub fn _get_std_type(output_log: bool) -> Stdio {
     if output_log {
         Stdio::inherit()
     } else {
@@ -55,7 +59,12 @@ pub async fn clone_source(name: &str, url: &Url, _output_log: bool) -> Result<()
         // "--verbose".to_string(),
         CString::new(url.to_string()).unwrap(),
         CString::new("--path").unwrap(),
-        CString::new(cloner_path.to_str().expect("Path should be able to be str :(")).unwrap(),
+        CString::new(
+            cloner_path
+                .to_str()
+                .expect("Path should be able to be str :("),
+        )
+        .unwrap(),
         //"-n".to_owned(),
     ];
     // Make sure external resources can be gotten.
