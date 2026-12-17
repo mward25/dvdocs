@@ -11,6 +11,13 @@ use std::collections::HashMap;
 
 use super::utils;
 
+#[derive(PartialEq)]
+pub enum _SourceType {
+    Website,
+    Directory,
+    Undefined,
+}
+
 #[derive(Debug)]
 pub enum SourcesError {
     Duplicate(String), // source name already present
@@ -36,6 +43,15 @@ pub struct Source {
 }
 
 impl Source {
+    pub fn _src_type(&self) -> _SourceType {
+        if self.url.scheme() == "http" || self.url.scheme() == "https" {
+            _SourceType::Website
+        } else if self.url.scheme() == "file" {
+            _SourceType::Directory
+        } else {
+            _SourceType::Undefined
+        }
+    }
     pub fn indexed_str(&self) -> &str {
         match self.is_indexed() {
             true => "yes",
@@ -173,7 +189,76 @@ pub fn write_sources(sources_v: &Sources) -> io::Result<()> {
 
 #[cfg(test)]
 mod tests {
+    use std::str::FromStr;
+
     use super::*;
+
+    #[test]
+    fn source_src_type_works() {
+        assert!(
+            Source {
+                url: Url::from_str("http://www.google.com").unwrap(),
+                indexed: None,
+                offline: None
+            }
+            ._src_type()
+                == _SourceType::Website
+        );
+        assert!(
+            Source {
+                url: Url::from_str("https://www.google.com").unwrap(),
+                indexed: None,
+                offline: None
+            }
+            ._src_type()
+                == _SourceType::Website
+        );
+        assert!(
+            Source {
+                url: Url::from_str("file://usr/share/doc").unwrap(),
+                indexed: None,
+                offline: None
+            }
+            ._src_type()
+                == _SourceType::Directory
+        );
+        assert!(
+            Source {
+                url: Url::from_str("ipfs://usr/share/doc").unwrap(),
+                indexed: None,
+                offline: None
+            }
+            ._src_type()
+                == _SourceType::Undefined
+        );
+        assert!(
+            Source {
+                url: Url::from_str("files://usr/share/doc").unwrap(),
+                indexed: None,
+                offline: None
+            }
+            ._src_type()
+                == _SourceType::Undefined
+        );
+        assert!(
+            Source {
+                url: Url::from_str("dirs://usr/share/doc").unwrap(),
+                indexed: None,
+                offline: None
+            }
+            ._src_type()
+                == _SourceType::Undefined
+        );
+        assert!(
+            Source {
+                url: Url::from_str("h:/usr/share/doc").unwrap(),
+                indexed: None,
+                offline: None
+            }
+            ._src_type()
+                == _SourceType::Undefined
+        );
+    }
 
     #[test]
     fn it_adds_source() {
