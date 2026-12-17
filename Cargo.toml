@@ -36,3 +36,11 @@ flexi_logger = "0.31"
 [dev-dependencies]
 wiremock = "0.6"
 tempfile = "3"
+
+[profile.release]
+strip = true        # drop symbols
+lto = true          # optimize across crates
+codegen-units = 1   # better optimization, slower builds
+
+[profile.dev]
+split-debuginfo = "unpacked"
