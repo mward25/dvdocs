@@ -1,4 +1,4 @@
-use std::{str::FromStr, sync::Arc, time::Duration};
+use std::{process::Stdio, str::FromStr, sync::Arc, time::Duration};
 
 use askama::Template;
 use axum::{
@@ -7,7 +7,7 @@ use axum::{
     response::Html,
     routing::{get, post},
 };
-use tokio::sync::Notify;
+use tokio::{process::Command, sync::Notify};
 use tower_http::services::ServeDir;
 use url::Url;
 
@@ -109,7 +109,10 @@ pub async fn start() {
             }),
         )
         .route("/health", get(|| async { "dvdoc" }))
-        .nest_service("/sources/display", ServeDir::new(clones));
+        .nest_service(
+            "/sources/display",
+            ServeDir::new(clones).html_as_default_extension(true),
+        );
 
     // run our app with hyper, listening globally on port 3000
     let listener = tokio::net::TcpListener::bind(default_server_address())
@@ -137,4 +140,26 @@ pub fn stop() {
         .header("x-dvdoc", "True")
         .send_empty()
         .expect("Sending shouldn't fail");
+}
+
+pub fn server_up() -> Result<(), Box<dyn std::error::Error + 'static>> {
+    if !detect_running() {
+        Command::new(std::env::current_exe()?)
+            .args(["serve", "start"])
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            // Detach process
+            .process_group(0)
+            .spawn()?;
+    }
+    Ok(())
+}
+pub fn server_down() -> Result<(), Box<dyn std::error::Error + 'static>> {
+    if !detect_running() {
+        return Err("Err: Cannot stop server that's not running".into());
+    } else {
+        stop();
+    }
+    Ok(())
 }

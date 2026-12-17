@@ -2,6 +2,7 @@ use std::{
     fs,
     io::{self},
     path::PathBuf,
+    str::FromStr,
 };
 
 use comfy_table::Table;
@@ -18,7 +19,9 @@ use url::Url;
 use glob::{GlobError, glob};
 
 use crate::{
+    cli,
     config::{sources::Source, utils::get_dvdocs_cache_dir},
+    server::default_server_url,
     util::website_specific_config,
 };
 
@@ -38,6 +41,8 @@ pub enum IndexError {
     TantivyOpenDirectoryError(#[from] tantivy::directory::error::OpenDirectoryError),
     #[error(transparent)]
     TantivyQueryParserError(#[from] QueryParserError),
+    #[error(transparent)]
+    UrlParseError(#[from] url::ParseError),
 }
 
 fn ensure_index_path() -> Result<(), io::Error> {
@@ -90,14 +95,19 @@ fn make_schema() -> SchemaFields {
         schema,
     }
 }
-pub fn open_source(source: &Source) -> Result<(), IndexError> {
-    match open::that(source.url.to_string()) {
+pub fn open_source(name: &str, source: &Source, offline: bool) -> Result<(), IndexError> {
+    let url = if offline {
+        source.url.to_string()
+    } else {
+        convert_to_offline_url(name, &source.url)?
+    };
+    match open::that(url) {
         Ok(it) => Ok(it),
         Err(err) => Err(IndexError::UnknownErr(err.to_string())),
     }
 }
 
-pub fn open_page(name: &str, page: &u32) -> Result<(), IndexError> {
+pub fn open_page(name: &str, page: &u32, offline: bool) -> Result<(), IndexError> {
     ensure_index_path()?;
     let index_path = get_index_path()?;
     let fields = make_schema();
@@ -127,13 +137,35 @@ pub fn open_page(name: &str, page: &u32) -> Result<(), IndexError> {
             .get_first(fields.url)
             .and_then(|v| v.as_str())
             .ok_or_else(|| IndexError::UnknownErr("No URL Found!".into()))?;
-        match open::that(new_url) {
-            Ok(it) => return Ok(it),
-            Err(err) => return Err(IndexError::UnknownErr(err.to_string())),
+        if offline {
+            cli::server_up().expect("Error starting server");
+            let tmp_url = Url::from_str(new_url).unwrap();
+            let new_url = convert_to_offline_url(name, &tmp_url)?;
+            match open::that(new_url) {
+                Ok(it) => return Ok(it),
+                Err(err) => return Err(IndexError::UnknownErr(err.to_string())),
+            }
+        } else {
+            match open::that(new_url) {
+                Ok(it) => return Ok(it),
+                Err(err) => return Err(IndexError::UnknownErr(err.to_string())),
+            }
         }
     }
 
     Ok(())
+}
+
+fn convert_to_offline_url(name: &str, url: &Url) -> Result<String, IndexError> {
+    Ok(format!(
+        "{}{}",
+        default_server_url()
+            .join("sources/")?
+            .join("display/")?
+            .join(format!("{name}/").as_str())?
+            .join(format!("{}/", url.domain().unwrap()).as_str())?,
+        url.path().trim_start_matches("/")
+    ))
 }
 pub struct SourceIndex {
     pub page_index: u32,
@@ -328,6 +360,10 @@ async fn index_website(
                     return Err(IndexError::UnknownErr(
                         "429 Too Many Requests - crawl aborted".into(),
                     ));
+                } else if page.final_redirect_destination.is_some() {
+                    // Don't process redirects
+                    logger("skipping", page.get_url());
+                    continue;
                 }
                 let page_url = page.get_url();
                 let html = page.get_html();

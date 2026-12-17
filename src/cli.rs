@@ -7,6 +7,7 @@ use crate::{
     cloner,
     config::{self, sources},
     index,
+    server::{self, detect_running},
 };
 
 pub fn add_source(
@@ -31,15 +32,23 @@ pub fn add_source(
 pub fn open_source(
     name: &str,
     page: &Option<u32>,
+    online: Option<bool>,
 ) -> Result<(), Box<dyn std::error::Error + 'static>> {
     let sources_list = config::sources::read_sources()?;
     let source = sources_list.get_source(name)?;
+    let online = match online {
+        Some(online) => match online {
+            true => true,
+            false => false,
+        },
+        None => true,
+    };
     let _: () = match page {
         Some(page) => {
-            index::open_page(name, page)?;
+            index::open_page(name, page, !online)?;
         }
         None => {
-            index::open_source(&source)?;
+            index::open_source(name, &source, !online)?;
         }
     };
     Ok(())
@@ -116,4 +125,20 @@ pub async fn clone_source(name: &str) -> Result<(), Box<dyn std::error::Error + 
         .offline = Some(true);
     sources::write_sources(&sources_list)?;
     Ok(())
+}
+pub fn server_up() -> Result<(), Box<dyn std::error::Error + 'static>> {
+    if !detect_running() {
+        eprintln!("Serving on '{}'", server::default_server_url());
+    } else {
+        eprintln!("Server already started. Ignored.");
+    }
+    server::server_up()?;
+    Ok(())
+}
+pub fn server_down() -> Result<(), Box<dyn std::error::Error + 'static>> {
+    server::server_down()
+}
+
+pub async fn server_start() {
+    server::start().await;
 }

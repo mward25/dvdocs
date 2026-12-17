@@ -1388,6 +1388,7 @@ dependencies = [
  "glob",
  "html2text",
  "httrack-sys",
+ "log",
  "open",
  "readable-rs",
  "regex",

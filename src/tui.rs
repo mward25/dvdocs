@@ -30,6 +30,9 @@ pub fn run_tui() -> Result<(), Box<dyn std::error::Error>> {
     siv.add_global_callback('n', |s| {
         s.add_layer(new_source_dialog());
     });
+    siv.add_global_callback('r', |s| {
+        s.clear();
+    });
     siv.add_layer(make_main_view()?);
     siv.set_theme(Theme::terminal_default());
     siv.run();
@@ -254,6 +257,7 @@ fn make_source_view(src_vec: Vec<index::SourceIndex>) -> Panel<ScrollView<Linear
             .child(TextView::new("title").fixed_width(title_size))
             .child(TextView::new("url").fixed_width(url_size)),
     );
+    let sources_list = config::sources::read_sources().expect("Sources list should exist");
     for i in src_vec.iter().rev() {
         let mut h_layout = LinearLayout::horizontal();
         h_layout.add_child(TextView::new(i.page_index.to_string()).fixed_width(page_size));
@@ -264,9 +268,35 @@ fn make_source_view(src_vec: Vec<index::SourceIndex>) -> Panel<ScrollView<Linear
         let cloned_src = i.source.clone();
         let cloned_index = i.page_index;
 
-        h_layout.add_child(Button::new("Open", move |_s| {
-            cli::open_source(&cloned_src, &Some(cloned_index)).expect("Failed to open source :(");
-        }));
+        if sources_list
+            .get_source(&cloned_src)
+            .expect("Should exist")
+            .is_offline()
+        {
+            h_layout.add_child(Button::new("Open", move |s| {
+                let cloned_src = cloned_src.clone();
+                let cloned_src2 = cloned_src.clone();
+                s.add_layer(input_view(
+                    Dialog::around(TextView::new(format!("Open source {cloned_src}")))
+                        .button("Offline", move |s| {
+                            cli::open_source(&cloned_src2, &Some(cloned_index), Some(false))
+                                .expect("Source should open");
+                            s.pop_layer();
+                        })
+                        .button("Online", move |s| {
+                            cli::open_source(&cloned_src, &Some(cloned_index), Some(true))
+                                .expect("Source should open");
+                            s.pop_layer();
+                        }),
+                ));
+            }));
+        } else {
+            h_layout.add_child(Button::new("Open", move |_| {
+                cli::open_source(&cloned_src, &Some(cloned_index), Some(true))
+                    .expect("Failed to open source :(");
+            }));
+        }
+
         linear_layout.add_child(h_layout);
     }
     Panel::new(ScrollView::new(linear_layout))

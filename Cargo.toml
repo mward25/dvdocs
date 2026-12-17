@@ -31,6 +31,7 @@ axum = "0.8.9"
 tower-http = { version = "0.7.1", features = ["fs"] }
 askama = "0.16.1"
 ureq = "3.6.0"
+log = "0.4.35"
 
 [dev-dependencies]
 wiremock = "0.6"
