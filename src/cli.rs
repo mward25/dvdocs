@@ -1,6 +1,7 @@
 use std::str::FromStr;
 
 use comfy_table::Table;
+use inquire::Confirm;
 use url::Url;
 
 use crate::{
@@ -141,4 +142,38 @@ pub fn server_down() -> Result<(), Box<dyn std::error::Error + 'static>> {
 
 pub async fn server_start() {
     server::start().await;
+}
+pub async fn reindex(mandatory: bool) -> Result<(), Box<dyn std::error::Error + 'static>> {
+    if mandatory {
+        index::reindex().await?;
+    } else {
+        if index::reindex_schema_if_needed().await? {
+            log::info!("Re-indexing needed!");
+        } else {
+            log::info!("Skipped re-indexing, not needed.");
+        }
+    }
+    Ok(())
+}
+
+pub async fn prompt_reindex_if_needed(
+    skip_prompts: bool,
+) -> Result<(), Box<dyn std::error::Error + 'static>> {
+    if !skip_prompts && index::needs_reindex()? {
+        // eprintln!("Schema changed since last version. Would you like to reindex now? (it may take some time) [y/N]");
+        match Confirm::new("Schema changed since last version.\nWould you like to reindex now? (it may take some time)")
+            .with_default(false)
+            .prompt() {
+                Ok(true) => {
+                    index::reindex_schema_if_needed().await?;
+                },
+                Ok(false) => {
+                    //Skip
+                },
+                Err(_) => {
+                    return Err("Invalid response".into());
+                },
+            }
+    }
+    Ok(())
 }

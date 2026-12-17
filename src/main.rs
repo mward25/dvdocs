@@ -13,6 +13,8 @@ use clap::{Parser, Subcommand};
 struct Cli {
     #[command(subcommand)]
     command: Commands,
+    #[arg(short, long, global = true)]
+    skip_prompts: bool,
 }
 
 #[derive(Subcommand)]
@@ -45,6 +47,11 @@ enum Commands {
     },
     #[command(about = "Indexes a source")]
     Index { name: Option<String> },
+    #[command(about = "Re-indexes sources")]
+    Reindex {
+        #[arg(short, long)]
+        if_needed: bool,
+    },
     #[command(about = "Makes an offline clone of a source")]
     Clone { name: String },
     #[command(about = "Searches A source")]
@@ -78,26 +85,34 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         crate::log::init_cli();
     }
 
+    let skip_prompts = cli.skip_prompts;
     match &cli.command {
         Commands::Add { url, name } => {
+            cli::prompt_reindex_if_needed(skip_prompts).await?;
             cli::add_source(url, name)?;
         }
         Commands::Open { name, page, online } => {
+            cli::prompt_reindex_if_needed(skip_prompts).await?;
             cli::open_source(name, page, *online)?;
         }
         Commands::Index { name } => {
+            cli::prompt_reindex_if_needed(skip_prompts).await?;
             cli::index_source(name).await?;
         }
         Commands::Search { name, query } => {
+            cli::prompt_reindex_if_needed(skip_prompts).await?;
             cli::search(name, query)?;
         }
         Commands::Tui {} => {
+            cli::prompt_reindex_if_needed(skip_prompts).await?;
             tui::run_tui()?;
         }
         Commands::List {} => {
+            cli::prompt_reindex_if_needed(skip_prompts).await?;
             cli::list_sources()?;
         }
         Commands::Clone { name } => {
+            cli::prompt_reindex_if_needed(skip_prompts).await?;
             cli::clone_source(name).await?;
         }
         Commands::Serve { cmd } => match cmd {
@@ -111,6 +126,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 cli::server_down()?;
             }
         },
+        Commands::Reindex { if_needed } => {
+            cli::reindex(!if_needed).await?;
+        }
     }
     Ok(())
 }

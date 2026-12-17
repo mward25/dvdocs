@@ -1,6 +1,7 @@
 use std::{
     fs,
-    io::{self},
+    io::{self, Read},
+    num::ParseIntError,
     path::PathBuf,
     str::FromStr,
 };
@@ -20,7 +21,8 @@ use glob::{GlobError, glob};
 
 use crate::{
     cli,
-    config::{sources::Source, utils::get_dvdocs_cache_dir},
+    config::{self, sources::Source, utils::get_dvdocs_cache_dir},
+    index::IndexSchemaVersion::InitialVersion,
     server::default_server_url,
     util::website_specific_config,
 };
@@ -43,6 +45,8 @@ pub enum IndexError {
     TantivyQueryParserError(#[from] QueryParserError),
     #[error(transparent)]
     UrlParseError(#[from] url::ParseError),
+    #[error(transparent)]
+    IndexSchemaVersionError(#[from] IndexSchemaVersionError),
 }
 
 fn ensure_index_path() -> Result<(), io::Error> {
@@ -54,6 +58,96 @@ fn get_index_path() -> io::Result<PathBuf> {
     let cache_path = get_dvdocs_cache_dir()?;
     let cache_path = cache_path.join("index");
     Ok(cache_path)
+}
+
+#[derive(thiserror::Error, Debug)]
+pub enum IndexSchemaVersionError {
+    #[error("Could not convert {0} to IndexSchemaVersion")]
+    ConversionError(u8),
+    #[error(transparent)]
+    Io(#[from] io::Error),
+    #[error(transparent)]
+    IntParseError(#[from] ParseIntError),
+}
+#[derive(PartialEq)]
+enum IndexSchemaVersion {
+    InitialVersion,
+    DisableRedirectPages,
+}
+
+impl IndexSchemaVersion {
+    fn from_u8(value: u8) -> Result<IndexSchemaVersion, IndexSchemaVersionError> {
+        if value == 0 {
+            Ok(IndexSchemaVersion::InitialVersion)
+        } else if value == 1 {
+            Ok(IndexSchemaVersion::DisableRedirectPages)
+        } else {
+            Err(IndexSchemaVersionError::ConversionError(value))
+        }
+    }
+    fn to_u8(&self) -> u8 {
+        match &self {
+            InitialVersion => 0,
+            IndexSchemaVersion::DisableRedirectPages => 1,
+        }
+    }
+}
+fn get_index_scheme_version_path() -> Result<PathBuf, io::Error> {
+    Ok(get_dvdocs_cache_dir()?.join("index_version"))
+}
+fn get_index_scheme_version() -> Result<IndexSchemaVersion, IndexSchemaVersionError> {
+    ensure_index_path()?;
+    let schema_path = get_index_scheme_version_path()?;
+    if !fs::exists(schema_path.clone().into_string().unwrap()).expect("Should be a valid path") {
+        Ok(IndexSchemaVersion::InitialVersion)
+    } else {
+        let mut file = fs::File::open(schema_path).expect("Should exist");
+        let mut file_contents: String = String::new();
+        file.read_to_string(&mut file_contents)?;
+        let version = u8::from_str(&file_contents)?;
+        Ok(IndexSchemaVersion::from_u8(version)?)
+    }
+}
+
+fn write_new_index_version() -> Result<(), IndexSchemaVersionError> {
+    ensure_index_path()?;
+    fs::write(
+        get_index_scheme_version_path()?,
+        IndexSchemaVersion::DisableRedirectPages.to_u8().to_string(),
+    )?;
+    Ok(())
+}
+
+pub async fn reindex() -> Result<(), IndexError> {
+    let sources_list = config::sources::read_sources()?;
+    let index_dir = get_index_path()?;
+    // Remove existing index
+    log::info!("Removing existing index");
+    fs::remove_dir_all(index_dir)?;
+    for (name, source) in sources_list.sources {
+        // NOTE: One at a time is done here as I don't want to violate
+        // ROBOTS.txt if the user has more than one indexed source from
+        // the same website.
+        index_source(name, source.url, |name, source| {
+            log::info!("Reindexing {name}: {source}");
+        })
+        .await?;
+    }
+    write_new_index_version()?;
+
+    Ok(())
+}
+pub async fn reindex_schema_if_needed() -> Result<bool, IndexError> {
+    if needs_reindex()? {
+        reindex().await?;
+        Ok(true)
+    } else {
+        Ok(false)
+    }
+}
+
+pub fn needs_reindex() -> Result<bool, IndexError> {
+    Ok(get_index_scheme_version()? == IndexSchemaVersion::InitialVersion)
 }
 
 fn open_tantivy(
