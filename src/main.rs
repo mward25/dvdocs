@@ -2,18 +2,12 @@ mod cli;
 mod cloner;
 mod config;
 mod index;
+mod log;
 mod server;
 mod tui;
 mod util;
 
-use std::{
-    os::unix::process::CommandExt,
-    process::{Command, Stdio},
-};
-
 use clap::{Parser, Subcommand};
-
-use crate::server::detect_running;
 
 #[derive(Parser)]
 struct Cli {
@@ -46,6 +40,8 @@ enum Commands {
         name: String,
         #[arg(short, long)]
         page: Option<u32>,
+        #[arg(short, long)]
+        online: Option<bool>,
     },
     #[command(about = "Indexes a source")]
     Index { name: Option<String> },
@@ -75,12 +71,19 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     config::sources::ensure_sources_config_file()?;
     let cli = Cli::parse();
 
+    let tui_mode = matches!(cli.command, Commands::Tui {});
+    if tui_mode {
+        crate::log::init_tui();
+    } else {
+        crate::log::init_cli();
+    }
+
     match &cli.command {
         Commands::Add { url, name } => {
             cli::add_source(url, name)?;
         }
-        Commands::Open { name, page } => {
-            cli::open_source(name, page)?;
+        Commands::Open { name, page, online } => {
+            cli::open_source(name, page, *online)?;
         }
         Commands::Index { name } => {
             cli::index_source(name).await?;
@@ -97,33 +100,17 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         Commands::Clone { name } => {
             cli::clone_source(name).await?;
         }
-        Commands::Serve { cmd } => {
-            match cmd {
-                ServeCommands::Start {} => server::start().await,
-                ServeCommands::Up {} => {
-                    if !detect_running() {
-                        Command::new(std::env::current_exe()?)
-                            .args(["serve", "start"])
-                            .stdin(Stdio::null())
-                            .stdout(Stdio::null())
-                            .stderr(Stdio::null())
-                            // Detach process
-                            .process_group(0)
-                            .spawn()?;
-                        eprintln!("Serving on '{}'", server::default_server_url());
-                    } else {
-                        eprintln!("Server already started. Ignored.");
-                    }
-                }
-                ServeCommands::Down {} => {
-                    if !detect_running() {
-                        return Err("Err: Cannot stop server that's not running".into());
-                    } else {
-                        server::stop();
-                    }
-                }
+        Commands::Serve { cmd } => match cmd {
+            ServeCommands::Start {} => {
+                cli::server_start().await;
             }
-        }
+            ServeCommands::Up {} => {
+                cli::server_up()?;
+            }
+            ServeCommands::Down {} => {
+                cli::server_down()?;
+            }
+        },
     }
     Ok(())
 }
