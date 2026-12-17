@@ -66,7 +66,7 @@ pub fn default_server_address() -> String {
         default.host_str().expect("Should work"),
         default.port().unwrap()
     );
-    eprintln!("Default addr: {default_addr}");
+    log::info!("Default addr: {default_addr}");
     default_addr
 }
 
@@ -122,7 +122,7 @@ pub async fn start() {
         .with_graceful_shutdown(async move { stop.notified().await })
         .await
         .expect("Server failed :(");
-    eprintln!("Server is up at '{}'", default_server_url());
+    log::info!("Server is up at '{}'", default_server_url());
 }
 
 pub fn detect_running() -> bool {

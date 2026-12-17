@@ -16,7 +16,6 @@ pub fn input_view<T>(view: T) -> HjklToDirectionWrapperView<T> {
 
 pub fn run_tui() -> Result<(), Box<dyn std::error::Error>> {
     let mut siv = cursive::default();
-    cursive::logger::init();
     siv.add_global_callback('q', |s| {
         s.quit();
     });

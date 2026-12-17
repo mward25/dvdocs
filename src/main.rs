@@ -2,6 +2,7 @@ mod cli;
 mod cloner;
 mod config;
 mod index;
+mod log;
 mod server;
 mod tui;
 mod util;
@@ -69,6 +70,13 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     config::utils::ensure_dvdoc_config_dir()?;
     config::sources::ensure_sources_config_file()?;
     let cli = Cli::parse();
+
+    let tui_mode = matches!(cli.command, Commands::Tui {});
+    if tui_mode {
+        crate::log::init_tui();
+    } else {
+        crate::log::init_cli();
+    }
 
     match &cli.command {
         Commands::Add { url, name } => {

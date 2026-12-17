@@ -57,7 +57,7 @@ pub async fn index_source(
     name: &Option<String>,
 ) -> Result<(), Box<dyn std::error::Error + 'static>> {
     index_source_custom_logger(name, |name_arg, url_arg| {
-        eprintln!("Indexing {name_arg}: {url_arg}");
+        log::info!("Indexing {name_arg}: {url_arg}");
     })
     .await
 }
@@ -128,9 +128,9 @@ pub async fn clone_source(name: &str) -> Result<(), Box<dyn std::error::Error + 
 }
 pub fn server_up() -> Result<(), Box<dyn std::error::Error + 'static>> {
     if !detect_running() {
-        eprintln!("Serving on '{}'", server::default_server_url());
+        log::info!("Serving on '{}'", server::default_server_url());
     } else {
-        eprintln!("Server already started. Ignored.");
+        log::info!("Server already started. Ignored.");
     }
     server::server_up()?;
     Ok(())

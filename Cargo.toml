@@ -32,7 +32,7 @@ tower-http = { version = "0.7.1", features = ["fs"] }
 askama = "0.16.1"
 ureq = "3.6.0"
 log = "0.4.35"
-
+flexi_logger = "0.31"
 [dev-dependencies]
 wiremock = "0.6"
 tempfile = "3"
