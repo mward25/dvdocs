@@ -444,7 +444,7 @@ async fn index_website(
     let mut rx = website.subscribe(0);
 
     // Run the crawl in the background so rx can drain pages as they are produced
-    let crawl = tokio::spawn(async move { website.crawl().await });
+    let crawl = tokio::spawn(async move { website.crawl_smart().await });
 
     let mut page_count = 0;
     loop {

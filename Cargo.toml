@@ -34,7 +34,6 @@ ureq = "3.6.0"
 log = "0.4.35"
 flexi_logger = "0.31"
 inquire = "0.9.5"
-gag = "1.0.0"
 tokio-stream = { version = "0.1.19", features = ["io-util"] }
 [dev-dependencies]
 wiremock = "0.6"
