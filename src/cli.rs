@@ -9,6 +9,7 @@ use crate::{
     config::{self, sources},
     index,
     server::{self, detect_running},
+    wikify,
 };
 
 pub fn add_source(
@@ -175,5 +176,9 @@ pub async fn prompt_reindex_if_needed(
                 },
             }
     }
+    Ok(())
+}
+pub fn wikify(name: &String) -> Result<(), Box<dyn std::error::Error + 'static>> {
+    wikify::wikify_source(name)?;
     Ok(())
 }
