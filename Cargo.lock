@@ -1412,6 +1412,7 @@ dependencies = [
  "dirs",
  "flexi_logger",
  "glob",
+ "htmd",
  "html2text",
  "httrack-sys",
  "inquire",
@@ -1439,6 +1440,12 @@ name = "dyn-clone"
 version = "1.0.20"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d0881ea181b1df73ff77ffaaf9c7544ecc11e82fba9b5f27b262a3c73a332555"
+
+[[package]]
+name = "ego-tree"
+version = "0.11.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7bd50d24b1b75aa817bb0339cb9f2e0e664bdfab1e160a69a0fda9145b77fab2"
 
 [[package]]
 name = "either"
@@ -2032,6 +2039,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cc627f471c528ff0c4a49e1d5e60450c8f6461dd6d10ba9dcd3a61d3dff7728d"
 dependencies = [
  "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "htmd"
+version = "0.8.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "34e5a1eb365e1e7f0c7f3777a433af64a8b29ea4c17db39d4ebffbce18f36774"
+dependencies = [
+ "ego-tree",
+ "html5ever",
 ]
 
 [[package]]

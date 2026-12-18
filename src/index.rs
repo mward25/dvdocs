@@ -492,7 +492,7 @@ async fn index_website(
     Ok(())
 }
 
-fn index_file(
+fn index_directory(
     name: &str,
     source_url: &Url,
     fields: &SchemaFields,
@@ -542,7 +542,7 @@ pub async fn index_source(
     let index = open_tantivy(&fields.schema, tantivy_dir)?;
     let mut index_writer: tantivy::IndexWriter = index.writer(100_000_000)?;
     if source_url.scheme() == "file" {
-        index_file(&name, &source_url, &fields, &index_writer, logger)?;
+        index_directory(&name, &source_url, &fields, &index_writer, logger)?;
         index_writer.commit()?;
     } else if source_url.scheme() == "http" || source_url.scheme() == "https" {
         index_website(name, source_url, &fields, index_writer, logger).await?;

@@ -6,6 +6,7 @@ mod log;
 mod server;
 mod tui;
 mod util;
+mod wikify;
 
 use clap::{Parser, Subcommand};
 
@@ -54,6 +55,8 @@ enum Commands {
     },
     #[command(about = "Makes an offline clone of a source")]
     Clone { name: String },
+    #[command(about = "Turns a cloned source into a searchable markdown wiki")]
+    Wikify { name: String },
     #[command(about = "Searches A source")]
     Search {
         query: String,
@@ -128,6 +131,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         },
         Commands::Reindex { if_needed } => {
             cli::reindex(!if_needed).await?;
+        }
+        Commands::Wikify { name } => {
+            cli::wikify(name)?;
         }
     }
     Ok(())
