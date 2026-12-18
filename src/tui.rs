@@ -1,3 +1,5 @@
+use std::process::Stdio;
+
 use cursive::{
     align::HAlign,
     event::Key,
@@ -7,8 +9,16 @@ use cursive::{
     views::{Button, Dialog, EditView, LinearLayout, OnEventView, Panel, ScrollView, TextView},
 };
 use cursive_hjkl::HjklToDirectionWrapperView;
+use tokio::{
+    io::{AsyncBufReadExt, BufReader},
+    process::Command,
+};
+use tokio_stream::{StreamExt, wrappers::LinesStream};
 
-use crate::{cli, config, index};
+use crate::{
+    cli::{self},
+    config, index,
+};
 
 pub fn input_view<T>(view: T) -> HjklToDirectionWrapperView<T> {
     HjklToDirectionWrapperView::new(view)
@@ -139,6 +149,60 @@ fn get_sources_layout() -> Result<OnEventView<LinearLayout>, Box<dyn std::error:
         add_search_layer(&None, s);
     }))
 }
+fn clone_source(s: &mut cursive::Cursive, name: String) {
+    let done_sink = s.cb_sink().clone();
+    let log_sink = s.cb_sink().clone();
+    let cloned_name = name.clone();
+    tokio::spawn(async move {
+        let cloned_sink = log_sink.clone();
+        let mut child = Command::new(std::env::current_exe().unwrap())
+            .args(["-s", "clone", &cloned_name])
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .kill_on_drop(true)
+            .spawn()
+            .unwrap();
+
+        let out = LinesStream::new(BufReader::new(child.stdout.take().unwrap()).lines());
+        let err = LinesStream::new(BufReader::new(child.stderr.take().unwrap()).lines());
+
+        let mut merged = out.merge(err);
+
+        let pump = tokio::spawn(async move {
+            while let Some(Ok(line)) = merged.next().await {
+                cloned_sink
+                    .clone()
+                    .send(Box::new(move |s| {
+                        s.call_on_name("clone-log", |view: &mut TextView| {
+                            view.append(format!("clone > {}\n", line));
+                        })
+                        .expect("Should succeed");
+                    }))
+                    .expect("Should send");
+            }
+        });
+        let result = child.wait().await;
+        pump.await.expect("Shouldn't fail");
+        if result.is_err() {
+            log::error!("Error indexing sources: '{}'", result.err().unwrap())
+        } else {
+            done_sink
+                .send(Box::new(|s| {
+                    refresh_main_view(s);
+                }))
+                .expect("IDK why this would be an err... but I guess it was if your seeings this.");
+        }
+    });
+    let mut scrollview = ScrollView::new(TextView::new("").with_name("clone-log"));
+    scrollview.set_scroll_strategy(ScrollStrategy::StickToBottom);
+    s.add_layer(Panel::new(
+        LinearLayout::vertical()
+            .child(TextView::new(
+                format!("Cloning {name}, may take some time. Go get your self a coffee     (NOTE: Log may not update very often. This is normal.)"),
+            ))
+            .child(scrollview),
+    ));
+}
 
 fn index_page(s: &mut cursive::Cursive, cloned_name: String) {
     let done_sink = s.cb_sink().clone();
@@ -192,6 +256,7 @@ fn make_source_view_for_source(name: String) -> OnEventView<LinearLayout> {
         index::list_source_index(name.clone(), Some(20)).expect("Should return something :(");
     // Duplicate for search event clojure capture
     let name2 = name.clone();
+    let name3 = name.clone();
     OnEventView::new(
         LinearLayout::vertical()
             .child(TextView::new(
@@ -202,8 +267,11 @@ fn make_source_view_for_source(name: String) -> OnEventView<LinearLayout> {
     .on_event('i', move |s| {
         index_page(s, name.clone());
     })
+    .on_event('c', move |s| {
+        clone_source(s, name2.clone());
+    })
     .on_event('/', move |s| {
-        add_search_layer(&Some(name2.clone()), s);
+        add_search_layer(&Some(name3.clone()), s);
     })
 }
 

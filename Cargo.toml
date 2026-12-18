@@ -24,7 +24,7 @@ regex = "1.13.2"
 comfy-table = "8.0.1"
 cursive = "0.21.1"
 cursive-hjkl = "0.2.0"
-tokio = { version = "1.54.2", features = ["rt-multi-thread", "macros"] }
+tokio = { version = "1.54.2", features = ["rt-multi-thread", "macros", "io-util"] }
 sanitize-filename = "0.6.0"
 httrack-sys = "3.50.5"
 axum = "0.8.9"
@@ -34,6 +34,8 @@ ureq = "3.6.0"
 log = "0.4.35"
 flexi_logger = "0.31"
 inquire = "0.9.5"
+gag = "1.0.0"
+tokio-stream = { version = "0.1.19", features = ["io-util"] }
 [dev-dependencies]
 wiremock = "0.6"
 tempfile = "3"
