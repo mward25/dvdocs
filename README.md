@@ -86,6 +86,15 @@ dvdoc search -n tantivy 'query'
 dvdoc open tantivy -p 114
 ```
 
+### Cloning Docs
+
+A complete offline backup of documentation can be made by running `dvdoc clone
+<doc-name>`. It can be opened by using `dvdoc open` with the `--online` flag.
+
+### TUI
+
+A fully-functional TUI is available. Simply run `dvdoc tui` to launch it.
+
 ## Visions for the Future
 
-Future versions will be able to download from other sources too!
+More will be added to DvDocs. Checkout the milestones in GitHub for future plans.
