@@ -371,6 +371,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "betlang"
+version = "0.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5f89b0929539eaee70109704ae4e345df438be6ab02e4dc8ac060e05098ad1b7"
+dependencies = [
+ "fearless_simd",
+]
+
+[[package]]
 name = "bindgen"
 version = "0.73.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1405,6 +1414,7 @@ version = "0.3.0"
 dependencies = [
  "askama",
  "axum",
+ "betlang",
  "clap",
  "comfy-table",
  "cursive",
@@ -1417,6 +1427,7 @@ dependencies = [
  "httrack-sys",
  "inquire",
  "log",
+ "lol_html 3.0.3",
  "open",
  "readable-rs",
  "regex",
@@ -1573,6 +1584,12 @@ checksum = "da7c62ceae207dd37ea5b845da6a0696c799f85e97da1ab5b7910be3c1c80223"
 dependencies = [
  "getrandom 0.4.4",
 ]
+
+[[package]]
+name = "fearless_simd"
+version = "0.4.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b97b65636e5b9ef369943878ac74335ba1c55c1cb6adbf1e2c293c624248d693"
 
 [[package]]
 name = "filetime"
@@ -2724,6 +2741,25 @@ name = "lol_html"
 version = "2.9.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "00aad58f6ec3990e795943872f13651e7a5fa59dca2c8f31a74faf8a0e0fb652"
+dependencies = [
+ "bitflags",
+ "cfg-if",
+ "cssparser 0.36.0",
+ "encoding_rs",
+ "foldhash 0.2.0",
+ "hashbrown 0.17.2",
+ "memchr",
+ "mime",
+ "precomputed-hash",
+ "selectors 0.37.0",
+ "thiserror",
+]
+
+[[package]]
+name = "lol_html"
+version = "3.0.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "691b898297b684292c8808d0285769fc05fb721a36ee5b62c75c8da83e60d350"
 dependencies = [
  "bitflags",
  "cfg-if",
@@ -4484,7 +4520,7 @@ dependencies = [
  "lazy_static",
  "libc",
  "log",
- "lol_html",
+ "lol_html 2.9.0",
  "memchr",
  "num_cpus",
  "percent-encoding",

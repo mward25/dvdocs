@@ -36,6 +36,8 @@ flexi_logger = "0.31"
 inquire = "0.9.5"
 tokio-stream = { version = "0.1.19", features = ["io-util"] }
 htmd = "0.8.0"
+lol_html = "3.0.3"
+betlang = "0.1.1"
 [dev-dependencies]
 wiremock = "0.6"
 tempfile = "3"
