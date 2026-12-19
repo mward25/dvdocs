@@ -34,17 +34,10 @@ pub fn add_source(
 pub fn open_source(
     name: &str,
     page: &Option<u32>,
-    online: Option<bool>,
+    online: bool,
 ) -> Result<(), Box<dyn std::error::Error + 'static>> {
     let sources_list = config::sources::read_sources()?;
     let source = sources_list.get_source(name)?;
-    let online = match online {
-        Some(online) => match online {
-            true => true,
-            false => false,
-        },
-        None => true,
-    };
     let _: () = match page {
         Some(page) => {
             index::open_page(name, page, !online)?;
