@@ -1509,6 +1509,7 @@ dependencies = [
  "rusync",
  "sanitize-filename",
  "serde",
+ "serde_json",
  "spider",
  "tantivy",
  "tempfile",

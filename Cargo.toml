@@ -41,6 +41,7 @@ betlang = "0.1.1"
 rusync = "0.7.2"
 anyhow = "1.0.105"
 derive_more = { version = "2.1.1", features = ["display"] }
+serde_json = "1.0.157"
 [dev-dependencies]
 wiremock = "0.6"
 tempfile = "3"
