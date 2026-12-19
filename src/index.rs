@@ -203,7 +203,7 @@ pub fn open_source(name: &str, source: &Source, offline: bool) -> Result<(), Ind
     }
 }
 
-pub fn open_page(name: &str, page: &u32, offline: bool) -> Result<(), IndexError> {
+pub fn open_page(name: &str, page: &u32, source: &Source, offline: bool) -> Result<(), IndexError> {
     ensure_index_path()?;
     let index_path = get_index_path()?;
     let fields = make_schema();
@@ -233,10 +233,14 @@ pub fn open_page(name: &str, page: &u32, offline: bool) -> Result<(), IndexError
             .get_first(fields.url)
             .and_then(|v| v.as_str())
             .ok_or_else(|| IndexError::UnknownErr("No URL Found!".into()))?;
-        if offline {
+        // Always choose online for sources not cloned.
+        if offline && source.is_offline() {
             cli::server_up().expect("Error starting server");
+            log::info!("new_url: {new_url}");
             let tmp_url = Url::from_str(new_url).unwrap();
+            log::info!("tmp_url: {tmp_url}");
             let new_url = convert_to_offline_url(name, &tmp_url)?;
+            log::info!("new_url(2): {new_url}");
             match open::that(new_url) {
                 Ok(it) => return Ok(it),
                 Err(err) => return Err(IndexError::UnknownErr(err.to_string())),
@@ -265,8 +269,8 @@ fn convert_to_offline_url(name: &str, url: &Url) -> Result<String, IndexError> {
     } else {
         Ok(format!(
             "{}{}",
-            return_url.join(format!("{}/", return_url.domain().unwrap()).as_str())?,
-            return_url.path().trim_start_matches("/")
+            return_url.join(format!("{}/", url.domain().unwrap()).as_str())?,
+            url.path().trim_start_matches("/")
         ))
     }
 }

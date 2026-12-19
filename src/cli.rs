@@ -41,7 +41,7 @@ pub fn open_source(
     let source = sources_list.get_source(name)?;
     let _: () = match page {
         Some(page) => {
-            index::open_page(name, page, !online)?;
+            index::open_page(name, page, &source, !online)?;
         }
         None => {
             index::open_source(name, &source, !online)?;
