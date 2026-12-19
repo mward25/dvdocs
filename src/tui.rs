@@ -88,16 +88,18 @@ fn new_source_dialog() -> Dialog {
 }
 
 fn make_main_view() -> Result<
-    HjklToDirectionWrapperView<cursive::views::ResizedView<LinearLayout>>,
+    HjklToDirectionWrapperView<cursive::views::ResizedView<ScrollView<LinearLayout>>>,
     Box<dyn std::error::Error + 'static>,
 > {
     Ok(input_view(
-        LinearLayout::vertical()
-            .child(TextView::new(
-                "Aloha, This is DvDocs, press 'n' to add a source, press q to quit",
-            ))
-            .child(get_sources_layout()?)
-            .full_screen(),
+        ScrollView::new(
+            LinearLayout::vertical()
+                .child(TextView::new(
+                    "Aloha, This is DvDocs, press 'n' to add a source, press q to quit",
+                ))
+                .child(get_sources_layout()?),
+        )
+        .full_screen(),
     ))
 }
 
