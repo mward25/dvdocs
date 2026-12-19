@@ -86,9 +86,7 @@ pub fn wikify_source(name: &String) -> Result<(), WikifyError> {
             dir_path_str += path;
         }
 
-        log::info!("Creating dir {dir_path_str}");
         fs::create_dir_all(dir_path_str)?;
-        log::info!("Writing file {markdown_str}");
         fs::write(markdown_str, md_str)?;
     }
     // For each html file in cloned dir
@@ -116,17 +114,7 @@ fn auto_detect_lang_if_not_specified(
     handlers: &dyn Handlers,
     element: &Element,
 ) -> Option<htmd::element_handler::HandlerResult> {
-    // If a language hint is included, prefer that.
-    // for attr in element.node.attrs().iter() {
-    //     log::info!("Attr: {}, {}.", attr.0, attr.1);
-    //     if attr.0 == "class" && attr.1.find("language-").is_some() {
-    //         return handlers.fallback(element);
-    //     }
-    // }
-    // let text_node = element.node.find(|n| n.text().is_some())?;
-
     let text = collect_text(element.node).unwrap();
-    // log::info!("Element text: `{}`", text);
     let mut line_num = 0;
     for _ in text.lines() {
         line_num += 1;
@@ -137,12 +125,9 @@ fn auto_detect_lang_if_not_specified(
         if lang.language().is_some() {
             let lang = lang.language().unwrap();
             let lang_label = lang.slug();
-            // log::info!("LANG DETECT: {lang_label}");
             //  @TODO Actually return tag/info.
-            let ret = format!("```{lang_label}\n{text}\n```\n");
-            log::info!("Ret: {ret}");
             return Some(HandlerResult {
-                content: ret,
+                content: format!("```{lang_label}\n{text}\n```\n"),
                 markdown_translated: false,
             });
         }
