@@ -117,7 +117,7 @@ pub async fn clone_source(name: &str) -> Result<(), Box<dyn std::error::Error + 
     }
     let source = sources_list.get_source(name)?;
     eprint!("Cloning {name}. This may take some time");
-    cloner::clone_source(name, &source.url, true).await?;
+    cloner::clone_source(name, &source.url).await?;
     eprint!("Successfully cloned {name}.");
     // Update config
     sources_list

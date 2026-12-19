@@ -11,8 +11,8 @@ use std::collections::HashMap;
 
 use super::utils;
 
-#[derive(PartialEq)]
-pub enum _SourceType {
+#[derive(PartialEq, derive_more::Display)]
+pub enum SourceType {
     Website,
     Directory,
     Undefined,
@@ -43,13 +43,13 @@ pub struct Source {
 }
 
 impl Source {
-    pub fn _src_type(&self) -> _SourceType {
+    pub fn src_type(&self) -> SourceType {
         if self.url.scheme() == "http" || self.url.scheme() == "https" {
-            _SourceType::Website
+            SourceType::Website
         } else if self.url.scheme() == "file" {
-            _SourceType::Directory
+            SourceType::Directory
         } else {
-            _SourceType::Undefined
+            SourceType::Undefined
         }
     }
     pub fn indexed_str(&self) -> &str {
@@ -201,8 +201,8 @@ mod tests {
                 indexed: None,
                 offline: None
             }
-            ._src_type()
-                == _SourceType::Website
+            .src_type()
+                == SourceType::Website
         );
         assert!(
             Source {
@@ -210,8 +210,8 @@ mod tests {
                 indexed: None,
                 offline: None
             }
-            ._src_type()
-                == _SourceType::Website
+            .src_type()
+                == SourceType::Website
         );
         assert!(
             Source {
@@ -219,8 +219,8 @@ mod tests {
                 indexed: None,
                 offline: None
             }
-            ._src_type()
-                == _SourceType::Directory
+            .src_type()
+                == SourceType::Directory
         );
         assert!(
             Source {
@@ -228,8 +228,8 @@ mod tests {
                 indexed: None,
                 offline: None
             }
-            ._src_type()
-                == _SourceType::Undefined
+            .src_type()
+                == SourceType::Undefined
         );
         assert!(
             Source {
@@ -237,8 +237,8 @@ mod tests {
                 indexed: None,
                 offline: None
             }
-            ._src_type()
-                == _SourceType::Undefined
+            .src_type()
+                == SourceType::Undefined
         );
         assert!(
             Source {
@@ -246,8 +246,8 @@ mod tests {
                 indexed: None,
                 offline: None
             }
-            ._src_type()
-                == _SourceType::Undefined
+            .src_type()
+                == SourceType::Undefined
         );
         assert!(
             Source {
@@ -255,8 +255,8 @@ mod tests {
                 indexed: None,
                 offline: None
             }
-            ._src_type()
-                == _SourceType::Undefined
+            .src_type()
+                == SourceType::Undefined
         );
     }
 
