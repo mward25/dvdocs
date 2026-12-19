@@ -10,7 +10,7 @@ use crate::{
     config::{self, sources},
     index,
     server::{self, detect_running},
-    wikify,
+    wikify::{self, get_wiki_path, get_wiki_path_for_name},
 };
 
 pub fn add_source(
@@ -211,5 +211,16 @@ pub async fn prompt_reindex_if_needed(
 }
 pub fn wikify(name: &String) -> Result<(), Box<dyn std::error::Error + 'static>> {
     wikify::wikify_source(name)?;
+    Ok(())
+}
+pub fn wiki_dir(name: &Option<String>) -> Result<(), Box<dyn std::error::Error + 'static>> {
+    match name {
+        Some(name) => {
+            println!("{}", get_wiki_path_for_name(name)?.to_string_lossy());
+        }
+        None => {
+            println!("{}", get_wiki_path()?.to_string_lossy());
+        }
+    }
     Ok(())
 }

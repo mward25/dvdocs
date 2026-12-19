@@ -57,6 +57,8 @@ enum Commands {
     Clone { name: String },
     #[command(about = "Turns a cloned source into a searchable markdown wiki")]
     Wikify { name: String },
+    #[command(about = "Prints directory wiki is stored in")]
+    WikiDir { name: Option<String> },
     #[command(about = "Searches A source")]
     Search {
         query: String,
@@ -139,6 +141,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         Commands::Wikify { name } => {
             cli::wikify(name)?;
+        }
+        Commands::WikiDir { name } => {
+            cli::wiki_dir(name)?;
         }
     }
     Ok(())
