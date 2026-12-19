@@ -195,7 +195,7 @@ pub fn open_source(name: &str, source: &Source, offline: bool) -> Result<(), Ind
     let url = if offline {
         source.url.to_string()
     } else {
-        convert_to_offline_url(name, &source.url)?
+        convert_to_offline_url(name, &source.url, &None)?
     };
     match open::that(url) {
         Ok(it) => Ok(it),
@@ -235,11 +235,16 @@ pub fn open_page(name: &str, page: &u32, source: &Source, offline: bool) -> Resu
             .ok_or_else(|| IndexError::UnknownErr("No URL Found!".into()))?;
         // Always choose online for sources not cloned.
         if offline && source.is_offline() {
+            let url_prefix = match source.src_type() {
+                config::sources::SourceType::Website => None,
+                config::sources::SourceType::Directory => Some(source.url.path().to_owned()),
+                config::sources::SourceType::Undefined => None,
+            };
             cli::server_up().expect("Error starting server");
             log::info!("new_url: {new_url}");
             let tmp_url = Url::from_str(new_url).unwrap();
             log::info!("tmp_url: {tmp_url}");
-            let new_url = convert_to_offline_url(name, &tmp_url)?;
+            let new_url = convert_to_offline_url(name, &tmp_url, &url_prefix)?;
             log::info!("new_url(2): {new_url}");
             match open::that(new_url) {
                 Ok(it) => return Ok(it),
@@ -256,14 +261,22 @@ pub fn open_page(name: &str, page: &u32, source: &Source, offline: bool) -> Resu
     Ok(())
 }
 
-fn convert_to_offline_url(name: &str, url: &Url) -> Result<String, IndexError> {
-    log::info!("{}, {name}, {url}", url.scheme());
+/// @url_prefix Only included if file url needs to be stripped of source url.
+fn convert_to_offline_url(
+    name: &str,
+    url: &Url,
+    file_url_prefix: &Option<String>,
+) -> Result<String, IndexError> {
+    log::info!("{}, {name}, {url}, {}", url.scheme(), url.path());
     let return_url = default_server_url()
         .join("sources/")?
         .join("display/")?
         .join(format!("{name}/").as_str())?;
     if url.scheme() == "file" {
-        let ret = return_url.to_string().trim_start_matches("/").to_owned();
+        let file_url_prefix = file_url_prefix.clone().unwrap_or("".to_owned());
+        log::info!("file_url_prefix: {}", file_url_prefix);
+        let ret = return_url.to_string().trim_start_matches("/").to_owned()
+            + url.path().trim_start_matches(&file_url_prefix.clone());
         log::info!("Returning {ret}");
         Ok(ret)
     } else {
