@@ -251,15 +251,22 @@ pub fn open_page(name: &str, page: &u32, offline: bool) -> Result<(), IndexError
 }
 
 fn convert_to_offline_url(name: &str, url: &Url) -> Result<String, IndexError> {
-    Ok(format!(
-        "{}{}",
-        default_server_url()
-            .join("sources/")?
-            .join("display/")?
-            .join(format!("{name}/").as_str())?
-            .join(format!("{}/", url.domain().unwrap()).as_str())?,
-        url.path().trim_start_matches("/")
-    ))
+    log::info!("{}, {name}, {url}", url.scheme());
+    let return_url = default_server_url()
+        .join("sources/")?
+        .join("display/")?
+        .join(format!("{name}/").as_str())?;
+    if url.scheme() == "file" {
+        let ret = return_url.to_string().trim_start_matches("/").to_owned();
+        log::info!("Returning {ret}");
+        Ok(ret)
+    } else {
+        Ok(format!(
+            "{}{}",
+            return_url.join(format!("{}/", return_url.domain().unwrap()).as_str())?,
+            return_url.path().trim_start_matches("/")
+        ))
+    }
 }
 pub struct SourceIndex {
     pub page_index: u32,

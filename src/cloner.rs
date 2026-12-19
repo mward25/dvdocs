@@ -2,18 +2,25 @@ use std::{
     ffi::CString,
     fs,
     io::{self},
-    path::PathBuf,
+    path::{Path, PathBuf},
     process::Stdio,
 };
 
+use rusync::{ConsoleProgressInfo, SyncOptions, Syncer};
 use url::Url;
 
-use crate::config::utils::get_dvdocs_data_dir;
+use crate::config::{self, sources::SourcesError, utils::get_dvdocs_data_dir};
 
 #[derive(thiserror::Error, Debug)]
 pub enum CloneError {
     #[error(transparent)]
     Io(#[from] io::Error),
+    #[error(transparent)]
+    SyncError(#[from] anyhow::Error),
+    #[error("Source type was not valid for cloning: {0}")]
+    InvalidSource(String),
+    #[error(transparent)]
+    SourceError(#[from] SourcesError),
 }
 
 pub fn ensure_cloner_path() -> Result<(), io::Error> {
@@ -43,7 +50,39 @@ pub fn _get_std_type(output_log: bool) -> Stdio {
     }
 }
 
-pub async fn clone_source(name: &str, url: &Url, _output_log: bool) -> Result<(), CloneError> {
+pub async fn clone_source(name: &str, url: &Url) -> Result<(), CloneError> {
+    let sources_list = config::sources::read_sources()?;
+    let source = sources_list.get_source(name)?;
+    match source.src_type() {
+        config::sources::SourceType::Website => clone_web_source(name, url, true).await,
+        config::sources::SourceType::Directory => clone_path_source(name, url).await,
+        config::sources::SourceType::Undefined => Err(CloneError::InvalidSource(format!(
+            "name: '{}', type: '{}'",
+            name,
+            source.src_type()
+        ))),
+    }
+}
+
+pub async fn clone_path_source(name: &str, url: &Url) -> Result<(), CloneError> {
+    ensure_cloner_path_for_name(name)?;
+    let cloner_path = get_cloner_path_for_name(name)?;
+    let url_str = &url.path().to_string();
+    let source = Path::new(url_str);
+    let syncer = Syncer::new(
+        source,
+        &cloner_path,
+        SyncOptions::default(),
+        Box::new(ConsoleProgressInfo::new()),
+    );
+
+    let files = syncer.sync()?;
+    log::info!("Synced {} files.", files.num_files);
+
+    Ok(())
+}
+
+pub async fn clone_web_source(name: &str, url: &Url, _output_log: bool) -> Result<(), CloneError> {
     ensure_cloner_path_for_name(name)?;
     let cloner_path = get_cloner_path_for_name(name)?;
     // Around 50 megabytes
