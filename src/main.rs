@@ -62,9 +62,14 @@ enum Commands {
         query: String,
         #[arg(short, long)]
         name: Option<String>,
+        #[arg(short, long)]
+        json: bool,
     },
     #[command(about = "Prints a list of all sources")]
-    List {},
+    List {
+        #[arg(short, long)]
+        json: bool,
+    },
     #[command(about = "Launch TUI")]
     Tui {},
     #[command(about = "Start Server")]
@@ -102,17 +107,17 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             cli::prompt_reindex_if_needed(skip_prompts).await?;
             cli::index_source(name).await?;
         }
-        Commands::Search { name, query } => {
+        Commands::Search { name, query, json } => {
             cli::prompt_reindex_if_needed(skip_prompts).await?;
-            cli::search(name, query)?;
+            cli::search(name, query, *json)?;
         }
         Commands::Tui {} => {
             cli::prompt_reindex_if_needed(skip_prompts).await?;
             tui::run_tui()?;
         }
-        Commands::List {} => {
+        Commands::List { json } => {
             cli::prompt_reindex_if_needed(skip_prompts).await?;
-            cli::list_sources()?;
+            cli::list_sources(*json)?;
         }
         Commands::Clone { name } => {
             cli::prompt_reindex_if_needed(skip_prompts).await?;

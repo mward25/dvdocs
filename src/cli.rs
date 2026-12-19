@@ -2,6 +2,7 @@ use std::str::FromStr;
 
 use comfy_table::Table;
 use inquire::Confirm;
+use serde::Serialize;
 use url::Url;
 
 use crate::{
@@ -77,18 +78,27 @@ pub async fn index_source_custom_logger(
 pub fn search(
     name: &Option<String>,
     query: &str,
+    json: bool,
 ) -> Result<(), Box<dyn std::error::Error + 'static>> {
     let sources_list = config::sources::read_sources()?;
     let _: () = if name.is_some() {
         // Verify the source exists
         let _ = sources_list.get_source(&name.clone().unwrap())?;
-        index::search_source_table_output(&Some(name.to_owned().unwrap()), query)?;
+        if json {
+            index::search_source_json_output(&Some(name.to_owned().unwrap()), query)?;
+        } else {
+            index::search_source_table_output(&Some(name.to_owned().unwrap()), query)?;
+        }
     } else {
-        index::search_source_table_output(&None, query)?;
+        if json {
+            index::search_source_json_output(&None, query)?;
+        } else {
+            index::search_source_table_output(&None, query)?;
+        }
     };
     Ok(())
 }
-pub fn list_sources() -> Result<(), Box<dyn std::error::Error + 'static>> {
+pub fn list_sources_table() -> Result<(), Box<dyn std::error::Error + 'static>> {
     let sources_list = config::sources::read_sources()?;
     let mut table = Table::new();
     table.set_header(vec!["Source", "URL", "Indexed", "Cloned"]);
@@ -102,6 +112,34 @@ pub fn list_sources() -> Result<(), Box<dyn std::error::Error + 'static>> {
     }
     println!("{table}");
     Ok(())
+}
+pub fn list_sources_json() -> Result<(), Box<dyn std::error::Error + 'static>> {
+    #[derive(Serialize)]
+    struct SourceJson {
+        source: String,
+        url: String,
+        indexed: bool,
+        cloned: bool,
+    }
+    let sources_list = config::sources::read_sources()?;
+    let mut json: Vec<SourceJson> = Vec::new();
+    for (name, source) in sources_list.sources {
+        json.push(SourceJson {
+            source: name,
+            url: source.url.to_string(),
+            indexed: source.is_indexed(),
+            cloned: source.is_offline(),
+        });
+    }
+    println!("{}", serde_json::json!(json));
+    Ok(())
+}
+pub fn list_sources(json: bool) -> Result<(), Box<dyn std::error::Error + 'static>> {
+    if json {
+        list_sources_json()
+    } else {
+        list_sources_table()
+    }
 }
 pub async fn clone_source(name: &str) -> Result<(), Box<dyn std::error::Error + 'static>> {
     let mut sources_list = config::sources::read_sources()?;

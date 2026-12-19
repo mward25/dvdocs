@@ -8,6 +8,8 @@ use std::{
 
 use comfy_table::Table;
 use readable_rs::ExtractOptions;
+use serde::Serialize;
+use serde_json::json;
 use spider::compact_str::CompactString;
 use tantivy::{
     ReloadPolicy, TantivyDocument,
@@ -366,6 +368,26 @@ pub fn search_source_table_output(name: &Option<String>, query: &str) -> Result<
         ]);
     }
     println!("{table}");
+    Ok(())
+}
+pub fn search_source_json_output(name: &Option<String>, query: &str) -> Result<(), IndexError> {
+    #[derive(Serialize)]
+    struct JsonTmp {
+        page_index: u32,
+        title: String,
+        url: String,
+        source: String,
+    }
+    let mut table: Vec<JsonTmp> = Vec::new();
+    for source in search_source(name, query)? {
+        table.push(JsonTmp {
+            page_index: source.page_index,
+            title: source.title,
+            url: source.url.to_string(),
+            source: source.score.to_string(),
+        });
+    }
+    println!("{}", json!(table));
     Ok(())
 }
 
