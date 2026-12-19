@@ -346,12 +346,12 @@ fn make_source_view(src_vec: Vec<index::SourceIndex>) -> Panel<ScrollView<Linear
                 s.add_layer(input_view(
                     Dialog::around(TextView::new(format!("Open source {cloned_src}")))
                         .button("Offline", move |s| {
-                            cli::open_source(&cloned_src2, &Some(cloned_index), Some(false))
+                            cli::open_source(&cloned_src2, &Some(cloned_index), false)
                                 .expect("Source should open");
                             s.pop_layer();
                         })
                         .button("Online", move |s| {
-                            cli::open_source(&cloned_src, &Some(cloned_index), Some(true))
+                            cli::open_source(&cloned_src, &Some(cloned_index), true)
                                 .expect("Source should open");
                             s.pop_layer();
                         }),
@@ -359,7 +359,7 @@ fn make_source_view(src_vec: Vec<index::SourceIndex>) -> Panel<ScrollView<Linear
             }));
         } else {
             h_layout.add_child(Button::new("Open", move |_| {
-                cli::open_source(&cloned_src, &Some(cloned_index), Some(true))
+                cli::open_source(&cloned_src, &Some(cloned_index), true)
                     .expect("Failed to open source :(");
             }));
         }

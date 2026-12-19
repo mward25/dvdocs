@@ -44,7 +44,7 @@ enum Commands {
         #[arg(short, long)]
         page: Option<u32>,
         #[arg(short, long)]
-        online: Option<bool>,
+        online: bool,
     },
     #[command(about = "Indexes a source")]
     Index { name: Option<String> },
