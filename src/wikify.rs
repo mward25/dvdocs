@@ -114,7 +114,12 @@ fn auto_detect_lang_if_not_specified(
     handlers: &dyn Handlers,
     element: &Element,
 ) -> Option<htmd::element_handler::HandlerResult> {
-    let text = collect_text(element.node).unwrap();
+    let text = collect_text(element.node);
+    // Fall back to default if text didn't exist
+    if text.is_none() {
+        return handlers.fallback(element);
+    }
+    let text = text.unwrap();
     let mut line_num = 0;
     for _ in text.lines() {
         line_num += 1;
