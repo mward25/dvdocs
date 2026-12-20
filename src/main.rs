@@ -8,10 +8,8 @@ mod tui;
 mod util;
 mod wikify;
 
-use std::io;
-
 use clap::{CommandFactory, Parser, Subcommand};
-use clap_complete::{Generator, Shell};
+use clap_complete::{ArgValueCompleter, CompleteEnv};
 
 #[derive(Parser)]
 struct Cli {
@@ -43,6 +41,7 @@ enum Commands {
     #[command(about = "Opens a documentation sources page")]
     Open {
         /// Name of source
+        #[arg(add = ArgValueCompleter::new(cli::source_completions))]
         name: String,
         #[arg(short, long)]
         page: Option<u32>,
@@ -50,24 +49,40 @@ enum Commands {
         online: bool,
     },
     #[command(about = "Indexes a source")]
-    Index { name: Option<String> },
+    Index {
+        #[arg(add = ArgValueCompleter::new(cli::source_completions))]
+        name: Option<String>,
+    },
     #[command(about = "Re-indexes sources")]
     Reindex {
         #[arg(short, long)]
         if_needed: bool,
     },
     #[command(about = "Makes an offline clone of a source")]
-    Clone { name: String },
+    Clone {
+        #[arg(add = ArgValueCompleter::new(cli::source_completions))]
+        name: String,
+    },
     #[command(about = "Turns a cloned source into a searchable markdown wiki")]
-    Wikify { name: String },
+    Wikify {
+        #[arg(add = ArgValueCompleter::new(cli::source_completions_offline))]
+        name: String,
+    },
     #[command(about = "Prints directory wiki is stored in")]
-    WikiDir { name: Option<String> },
+    WikiDir {
+        #[arg(add = ArgValueCompleter::new(cli::source_completions))]
+        name: Option<String>,
+    },
     #[command(about = "Render a single page in markdown")]
-    Render { name: String, page: u32 },
+    Render {
+        #[arg(add = ArgValueCompleter::new(cli::source_completions))]
+        name: String,
+        page: u32,
+    },
     #[command(about = "Searches A source")]
     Search {
         query: String,
-        #[arg(short, long)]
+        #[arg(short, long, add = ArgValueCompleter::new(cli::source_completions))]
         name: Option<String>,
         #[arg(short, long)]
         json: bool,
@@ -84,17 +99,6 @@ enum Commands {
         #[command(subcommand)]
         cmd: ServeCommands,
     },
-    #[command(about = "Generate completions for a shell")]
-    GenerateCompletions { shell: Shell },
-}
-
-fn print_completions<G: Generator>(generator: G, cmd: &mut clap::Command) {
-    clap_complete::generate(
-        generator,
-        cmd,
-        cmd.get_name().to_string(),
-        &mut io::stdout(),
-    );
 }
 
 #[tokio::main]
@@ -102,6 +106,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Ensure necessary directories are created so we don't have to worry about 'em :D
     config::utils::ensure_dvdoc_config_dir()?;
     config::sources::ensure_sources_config_file()?;
+    CompleteEnv::with_factory(Cli::command).complete();
     let cli = Cli::parse();
 
     let command = cli.command.unwrap_or(Commands::Tui {});
@@ -165,9 +170,6 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         Commands::Render { name, page } => {
             cli::prompt_reindex_if_needed(skip_prompts).await?;
             cli::render(name, *page)?;
-        }
-        Commands::GenerateCompletions { shell } => {
-            print_completions(*shell, &mut Cli::command());
         }
     }
     Ok(())

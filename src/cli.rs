@@ -1,5 +1,6 @@
-use std::str::FromStr;
+use std::{ffi::OsStr, str::FromStr};
 
+use clap_complete::CompletionCandidate;
 use comfy_table::Table;
 use inquire::Confirm;
 use serde::Serialize;
@@ -12,6 +13,38 @@ use crate::{
     server::{self, detect_running},
     wikify::{self, get_wiki_path, get_wiki_path_for_name},
 };
+
+pub fn source_completions(current: &OsStr) -> Vec<CompletionCandidate> {
+    let sources_list = config::sources::read_sources();
+    // Nothing to return
+    if sources_list.is_err() {
+        return Vec::new();
+    }
+    sources_list
+        .unwrap()
+        .sources
+        .keys()
+        .filter(|n| -> bool { n.starts_with(current.to_string_lossy().as_ref()) })
+        .map(CompletionCandidate::new)
+        .collect()
+}
+pub fn source_completions_offline(current: &OsStr) -> Vec<CompletionCandidate> {
+    let sources_list = config::sources::read_sources();
+    // Nothing to return
+    if sources_list.is_err() {
+        return Vec::new();
+    }
+    let sources_list = sources_list.unwrap();
+    sources_list
+        .sources
+        .keys()
+        .filter(|n| -> bool {
+            sources_list.sources[&n.to_string()].is_offline()
+                && n.starts_with(current.to_string_lossy().as_ref())
+        })
+        .map(CompletionCandidate::new)
+        .collect()
+}
 
 pub fn add_source(
     url: &Option<String>,
