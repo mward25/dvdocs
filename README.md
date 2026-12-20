@@ -7,6 +7,24 @@ It should be easy, and accessible from the command line.
 Adding new sources of offline documentation shouldn't be hard either!
 You should just be able to add the web-docs of whatever library/program you are using.
 
+## Installation
+
+### Arch Linux
+```shell
+yay -S dvdoc
+```
+
+### Other Linuxes
+```shell
+cargo install dvdoc
+```
+
+### Windows
+```shell
+scoop install openssl
+cargo install dvdoc
+```
+
 ## Currently,
 
 Dive docs is a simple CLI documentation program that utilizes the documentation you already have!
