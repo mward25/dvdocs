@@ -8,12 +8,15 @@ mod tui;
 mod util;
 mod wikify;
 
-use clap::{Parser, Subcommand};
+use std::io;
+
+use clap::{CommandFactory, Parser, Subcommand};
+use clap_complete::{Generator, Shell};
 
 #[derive(Parser)]
 struct Cli {
     #[command(subcommand)]
-    command: Commands,
+    command: Option<Commands>,
     #[arg(short, long, global = true)]
     skip_prompts: bool,
 }
@@ -81,6 +84,17 @@ enum Commands {
         #[command(subcommand)]
         cmd: ServeCommands,
     },
+    #[command(about = "Generate completions for a shell")]
+    GenerateCompletions { shell: Shell },
+}
+
+fn print_completions<G: Generator>(generator: G, cmd: &mut clap::Command) {
+    clap_complete::generate(
+        generator,
+        cmd,
+        cmd.get_name().to_string(),
+        &mut io::stdout(),
+    );
 }
 
 #[tokio::main]
@@ -90,7 +104,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     config::sources::ensure_sources_config_file()?;
     let cli = Cli::parse();
 
-    let tui_mode = matches!(cli.command, Commands::Tui {});
+    let command = cli.command.unwrap_or(Commands::Tui {});
+    let tui_mode = matches!(command, Commands::Tui {});
     if tui_mode {
         crate::log::init_tui();
     } else {
@@ -98,7 +113,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
 
     let skip_prompts = cli.skip_prompts;
-    match &cli.command {
+    match &command {
         Commands::Add { url, name } => {
             cli::prompt_reindex_if_needed(skip_prompts).await?;
             cli::add_source(url, name)?;
@@ -150,6 +165,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         Commands::Render { name, page } => {
             cli::prompt_reindex_if_needed(skip_prompts).await?;
             cli::render(name, *page)?;
+        }
+        Commands::GenerateCompletions { shell } => {
+            print_completions(*shell, &mut Cli::command());
         }
     }
     Ok(())

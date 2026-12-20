@@ -755,6 +755,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "clap_complete"
+version = "4.6.12"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6a35200383f20018d41c14d1ab19c1727c697f544492143f7d93aa39f0187848"
+dependencies = [
+ "clap 4.6.10",
+]
+
+[[package]]
 name = "clap_derive"
 version = "3.2.25"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1490,6 +1499,7 @@ dependencies = [
  "axum",
  "betlang",
  "clap 4.6.10",
+ "clap_complete",
  "comfy-table",
  "cursive",
  "cursive-hjkl",
