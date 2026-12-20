@@ -59,6 +59,8 @@ enum Commands {
     Wikify { name: String },
     #[command(about = "Prints directory wiki is stored in")]
     WikiDir { name: Option<String> },
+    #[command(about = "Render a single page in markdown")]
+    Render { name: String, page: u32 },
     #[command(about = "Searches A source")]
     Search {
         query: String,
@@ -144,6 +146,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         Commands::WikiDir { name } => {
             cli::wiki_dir(name)?;
+        }
+        Commands::Render { name, page } => {
+            cli::prompt_reindex_if_needed(skip_prompts).await?;
+            cli::render(name, *page)?;
         }
     }
     Ok(())

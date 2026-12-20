@@ -24,7 +24,7 @@ use glob::{GlobError, glob};
 use crate::{
     cli,
     config::{self, sources::Source, utils::get_dvdocs_cache_dir},
-    index::IndexSchemaVersion::InitialVersion,
+    index::{IndexError::UnknownErr, IndexSchemaVersion::InitialVersion},
     server::default_server_url,
     util::website_specific_config,
 };
@@ -202,8 +202,12 @@ pub fn open_source(name: &str, source: &Source, offline: bool) -> Result<(), Ind
         Err(err) => Err(IndexError::UnknownErr(err.to_string())),
     }
 }
-
-pub fn open_page(name: &str, page: &u32, source: &Source, offline: bool) -> Result<(), IndexError> {
+pub fn get_page_url(
+    name: &str,
+    page: &u32,
+    source: &Source,
+    offline: bool,
+) -> Result<String, IndexError> {
     ensure_index_path()?;
     let index_path = get_index_path()?;
     let fields = make_schema();
@@ -246,19 +250,21 @@ pub fn open_page(name: &str, page: &u32, source: &Source, offline: bool) -> Resu
             log::info!("tmp_url: {tmp_url}");
             let new_url = convert_to_offline_url(name, &tmp_url, &url_prefix)?;
             log::info!("new_url(2): {new_url}");
-            match open::that(new_url) {
-                Ok(it) => return Ok(it),
-                Err(err) => return Err(IndexError::UnknownErr(err.to_string())),
-            }
+            Ok(new_url)
         } else {
-            match open::that(new_url) {
-                Ok(it) => return Ok(it),
-                Err(err) => return Err(IndexError::UnknownErr(err.to_string())),
-            }
+            Ok(new_url.to_owned())
         }
+    } else {
+        Err(UnknownErr("Err, no doc found by that page.".into()))
     }
+}
 
-    Ok(())
+pub fn open_page(name: &str, page: &u32, source: &Source, offline: bool) -> Result<(), IndexError> {
+    ensure_index_path()?;
+    match open::that(get_page_url(name, page, source, offline)?) {
+        Ok(it) => Ok(it),
+        Err(err) => Err(IndexError::UnknownErr(err.to_string())),
+    }
 }
 
 /// @url_prefix Only included if file url needs to be stripped of source url.

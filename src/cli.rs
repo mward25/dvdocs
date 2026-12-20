@@ -8,7 +8,7 @@ use url::Url;
 use crate::{
     cloner,
     config::{self, sources},
-    index,
+    index::{self},
     server::{self, detect_running},
     wikify::{self, get_wiki_path, get_wiki_path_for_name},
 };
@@ -222,5 +222,17 @@ pub fn wiki_dir(name: &Option<String>) -> Result<(), Box<dyn std::error::Error +
             println!("{}", get_wiki_path()?.to_string_lossy());
         }
     }
+    Ok(())
+}
+pub fn render(name: &str, page: u32) -> Result<(), Box<dyn std::error::Error + 'static>> {
+    let sources_list = config::sources::read_sources()?;
+    let source = sources_list.get_source(name)?;
+    if source.is_offline() {
+        server_up()?;
+    }
+    let page_url = index::get_page_url(name, &page, &source, source.is_offline())?;
+    let body: String = ureq::get(page_url).call()?.body_mut().read_to_string()?;
+    println!("{}", wikify::wikify_html(body)?);
+
     Ok(())
 }

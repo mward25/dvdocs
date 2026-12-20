@@ -63,7 +63,7 @@ pub fn wikify_source(name: &String) -> Result<(), WikifyError> {
                 .expect("Path should be valid utf-8"),
         );
         log::info!("Converting {entry_extras}");
-        let md_str = wikify_html(&entry, &fs::read_to_string(&entry)?)?;
+        let md_str = wikify_html_file(&entry, &fs::read_to_string(&entry)?)?;
         let url =
             Url::from_file_path(format!("{}{}", wiki_dir.to_str().unwrap(), entry_extras)).unwrap();
         let htmlfile_path = url.path_segments().map(|c| c.collect::<Vec<_>>()).unwrap();
@@ -139,7 +139,7 @@ fn auto_detect_lang_if_not_specified(
     }
     handlers.fallback(element)
 }
-fn wikify_html(entry: &Path, file_str: &str) -> Result<String, WikifyError> {
+fn wikify_html_file(entry: &Path, file_str: &str) -> Result<String, WikifyError> {
     let file_str = readable_rs::extract(
         file_str,
         entry.to_str().unwrap(),
@@ -151,6 +151,10 @@ fn wikify_html(entry: &Path, file_str: &str) -> Result<String, WikifyError> {
     .content
     .unwrap()
     .to_string();
+    wikify_html(file_str)
+}
+
+pub fn wikify_html(file_str: String) -> Result<String, WikifyError> {
     let new_html = rewrite_str(
         &file_str,
         RewriteStrSettings::new()
