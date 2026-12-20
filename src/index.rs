@@ -293,6 +293,7 @@ fn convert_to_offline_url(
         ))
     }
 }
+#[derive(Serialize)]
 pub struct SourceIndex {
     pub page_index: u32,
     pub source: String,
@@ -300,7 +301,7 @@ pub struct SourceIndex {
     pub url: Url,
     pub score: f32,
 }
-pub fn list_source_index(name: String, limit: Option<i32>) -> Result<Vec<SourceIndex>, IndexError> {
+pub fn list_source_index(name: &str, limit: Option<i32>) -> Result<Vec<SourceIndex>, IndexError> {
     ensure_index_path()?;
     let index_path = get_index_path()?;
     let fields = make_schema();
@@ -315,7 +316,7 @@ pub fn list_source_index(name: String, limit: Option<i32>) -> Result<Vec<SourceI
 
     let top_docs = searcher.search(
         &TermQuery::new(
-            tantivy::Term::from_field_text(fields.source, &name),
+            tantivy::Term::from_field_text(fields.source, name),
             IndexRecordOption::Basic,
         ),
         &TopDocs::with_limit(limit.unwrap_or(4096) as usize).order_by_score(),
