@@ -89,6 +89,8 @@ enum Commands {
     },
     #[command(about = "Prints a list of all sources")]
     List {
+        #[arg(add = ArgValueCompleter::new(cli::source_completions))]
+        name: Option<String>,
         #[arg(short, long)]
         json: bool,
     },
@@ -139,9 +141,16 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             cli::prompt_reindex_if_needed(skip_prompts).await?;
             tui::run_tui()?;
         }
-        Commands::List { json } => {
+        Commands::List { json, name } => {
             cli::prompt_reindex_if_needed(skip_prompts).await?;
-            cli::list_sources(*json)?;
+            match name {
+                Some(name) => {
+                    cli::list_pages(name, *json)?;
+                }
+                None => {
+                    cli::list_sources(*json)?;
+                }
+            }
         }
         Commands::Clone { name } => {
             cli::prompt_reindex_if_needed(skip_prompts).await?;

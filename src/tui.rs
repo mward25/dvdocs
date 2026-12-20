@@ -254,8 +254,7 @@ fn refresh_main_view(s: &mut cursive::Cursive) {
 }
 
 fn make_source_view_for_source(name: String) -> OnEventView<LinearLayout> {
-    let src_vec =
-        index::list_source_index(name.clone(), Some(20)).expect("Should return something :(");
+    let src_vec = index::list_source_index(&name, Some(20)).expect("Should return something :(");
     // Duplicate for search event clojure capture
     let name2 = name.clone();
     let name3 = name.clone();

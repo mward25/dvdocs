@@ -9,7 +9,7 @@ use url::Url;
 use crate::{
     cloner,
     config::{self, sources},
-    index::{self},
+    index::{self, list_source_index},
     server::{self, detect_running},
     wikify::{self, get_wiki_path, get_wiki_path_for_name},
 };
@@ -174,15 +174,40 @@ pub fn list_sources(json: bool) -> Result<(), Box<dyn std::error::Error + 'stati
         list_sources_table()
     }
 }
+pub fn list_pages(name: &str, json: bool) -> Result<(), Box<dyn std::error::Error + 'static>> {
+    let sources_list = config::sources::read_sources()?;
+    if !sources_list.has_source(name) {
+        return Err(format!("No source found '{name}'").into());
+    }
+    let mut source_index = list_source_index(name, Some(8096))?;
+    source_index.sort_unstable_by_key(|k| k.page_index);
+    if json {
+        println!("{}", serde_json::json!(source_index));
+    } else {
+        let mut table = Table::new();
+        table.set_header(vec!["Page Index", "Source", "Title", "Url", "Score"]);
+        for page in source_index {
+            table.add_row(vec![
+                page.page_index.to_string(),
+                page.source,
+                page.title,
+                page.url.to_string(),
+                page.score.to_string(),
+            ]);
+        }
+        println!("{table}");
+    }
+    Ok(())
+}
 pub async fn clone_source(name: &str) -> Result<(), Box<dyn std::error::Error + 'static>> {
     let mut sources_list = config::sources::read_sources()?;
     if !sources_list.has_source(name) {
         return Err(format!("No source found '{name}'").into());
     }
     let source = sources_list.get_source(name)?;
-    eprint!("Cloning {name}. This may take some time");
+    log::info!("Cloning {name}. This may take some time");
     cloner::clone_source(name, &source.url).await?;
-    eprint!("Successfully cloned {name}.");
+    log::info!("Successfully cloned {name}.");
     // Update config
     sources_list
         .sources
