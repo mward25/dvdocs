@@ -9,7 +9,6 @@ use std::{
 use comfy_table::Table;
 use readable_rs::ExtractOptions;
 use serde::Serialize;
-use serde_json::json;
 use spider::compact_str::CompactString;
 use tantivy::{
     ReloadPolicy, TantivyDocument,
@@ -395,6 +394,11 @@ pub fn search_source_table_output(name: &Option<String>, query: &str) -> Result<
     Ok(())
 }
 pub fn search_source_json_output(name: &Option<String>, query: &str) -> Result<(), IndexError> {
+    println!("{}", search_source_as_json(name, query)?);
+    Ok(())
+}
+
+pub fn search_source_as_json(name: &Option<String>, query: &str) -> Result<String, IndexError> {
     #[derive(Serialize)]
     struct JsonTmp {
         page_index: u32,
@@ -411,8 +415,7 @@ pub fn search_source_json_output(name: &Option<String>, query: &str) -> Result<(
             source: source.score.to_string(),
         });
     }
-    println!("{}", json!(table));
-    Ok(())
+    Ok(serde_json::json!(table).to_string())
 }
 
 pub fn search_source(name: &Option<String>, query: &str) -> Result<Vec<SourceIndex>, IndexError> {

@@ -1,11 +1,16 @@
 use rmcp::{handler::server::wrapper::Parameters, schemars, tool, tool_router};
 use serde::Deserialize;
 
-use crate::cli;
+use crate::{cli, index};
 
 #[derive(Deserialize, schemars::JsonSchema)]
 struct ListPagesParams {
     pub name: String,
+}
+#[derive(Deserialize, schemars::JsonSchema)]
+struct SearchSourceParams {
+    pub source: Option<String>,
+    pub query: String,
 }
 
 #[derive(Clone)]
@@ -20,5 +25,10 @@ impl DvdocMcp {
     #[tool(description = "List all pages of documentation in a source as JSON")]
     async fn list_pages(&self, params: Parameters<ListPagesParams>) -> String {
         serde_json::json!(cli::get_source_pages(&params.0.name).unwrap_or_default()).to_string()
+    }
+    #[tool(description = "Search through documentation")]
+    async fn search(&self, params: Parameters<SearchSourceParams>) -> String {
+        index::search_source_as_json(&params.0.source, &params.0.query).unwrap_or_default()
+        // serde_json::json!(cli::get_source_pages(&params.0.name).unwrap_or_default()).to_string()
     }
 }
