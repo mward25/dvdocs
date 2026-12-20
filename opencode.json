@@ -1,0 +1,14 @@
+{
+  "mcp": {
+    "servers": {
+      "test_dvdoc": {
+        "type": "local",
+        "command": [
+          "cargo",
+          "run",
+          "mcp"
+        ]
+      }
+    }
+  }
+}
