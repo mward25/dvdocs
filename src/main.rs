@@ -3,6 +3,7 @@ mod cloner;
 mod config;
 mod index;
 mod log;
+mod mcp;
 mod server;
 mod tui;
 mod util;
@@ -101,6 +102,8 @@ enum Commands {
         #[command(subcommand)]
         cmd: ServeCommands,
     },
+    #[command(about = "Start MCP Server (stdio)")]
+    Mcp {},
 }
 
 #[tokio::main]
@@ -179,6 +182,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         Commands::Render { name, page } => {
             cli::prompt_reindex_if_needed(skip_prompts).await?;
             cli::render(name, *page)?;
+        }
+        Commands::Mcp {} => {
+            cli::start_mcp().await?;
         }
     }
     Ok(())

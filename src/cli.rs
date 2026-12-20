@@ -3,6 +3,7 @@ use std::{ffi::OsStr, str::FromStr};
 use clap_complete::CompletionCandidate;
 use comfy_table::Table;
 use inquire::Confirm;
+use rmcp::ServiceExt;
 use serde::Serialize;
 use url::Url;
 
@@ -10,6 +11,7 @@ use crate::{
     cloner,
     config::{self, sources},
     index::{self, list_source_index},
+    mcp,
     server::{self, detect_running},
     wikify::{self, get_wiki_path, get_wiki_path_for_name},
 };
@@ -147,6 +149,11 @@ pub fn list_sources_table() -> Result<(), Box<dyn std::error::Error + 'static>> 
     Ok(())
 }
 pub fn list_sources_json() -> Result<(), Box<dyn std::error::Error + 'static>> {
+    println!("{}", sources_as_json()?);
+    Ok(())
+}
+
+pub fn sources_as_json() -> Result<String, Box<dyn std::error::Error + 'static>> {
     #[derive(Serialize)]
     struct SourceJson {
         source: String,
@@ -164,8 +171,7 @@ pub fn list_sources_json() -> Result<(), Box<dyn std::error::Error + 'static>> {
             cloned: source.is_offline(),
         });
     }
-    println!("{}", serde_json::json!(json));
-    Ok(())
+    Ok(serde_json::json!(json).to_string())
 }
 pub fn list_sources(json: bool) -> Result<(), Box<dyn std::error::Error + 'static>> {
     if json {
@@ -175,12 +181,7 @@ pub fn list_sources(json: bool) -> Result<(), Box<dyn std::error::Error + 'stati
     }
 }
 pub fn list_pages(name: &str, json: bool) -> Result<(), Box<dyn std::error::Error + 'static>> {
-    let sources_list = config::sources::read_sources()?;
-    if !sources_list.has_source(name) {
-        return Err(format!("No source found '{name}'").into());
-    }
-    let mut source_index = list_source_index(name, Some(8096))?;
-    source_index.sort_unstable_by_key(|k| k.page_index);
+    let source_index = get_source_pages(name)?;
     if json {
         println!("{}", serde_json::json!(source_index));
     } else {
@@ -198,6 +199,18 @@ pub fn list_pages(name: &str, json: bool) -> Result<(), Box<dyn std::error::Erro
         println!("{table}");
     }
     Ok(())
+}
+
+pub fn get_source_pages(
+    name: &str,
+) -> Result<Vec<index::SourceIndex>, Box<dyn std::error::Error + 'static>> {
+    let sources_list = config::sources::read_sources()?;
+    if !sources_list.has_source(name) {
+        return Err(format!("No source found '{name}'").into());
+    }
+    let mut source_index = list_source_index(name, Some(8096))?;
+    source_index.sort_unstable_by_key(|k| k.page_index);
+    Ok(source_index)
 }
 pub async fn clone_source(name: &str) -> Result<(), Box<dyn std::error::Error + 'static>> {
     let mut sources_list = config::sources::read_sources()?;
@@ -292,5 +305,11 @@ pub fn render(name: &str, page: u32) -> Result<(), Box<dyn std::error::Error + '
     let body: String = ureq::get(page_url).call()?.body_mut().read_to_string()?;
     println!("{}", wikify::wikify_html(body)?);
 
+    Ok(())
+}
+
+pub async fn start_mcp() -> Result<(), Box<dyn std::error::Error + 'static>> {
+    let service = mcp::DvdocMcp.serve(rmcp::transport::stdio()).await?;
+    service.waiting().await?;
     Ok(())
 }
