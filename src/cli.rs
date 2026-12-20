@@ -296,6 +296,15 @@ pub fn wiki_dir(name: &Option<String>) -> Result<(), Box<dyn std::error::Error +
     Ok(())
 }
 pub fn render(name: &str, page: u32) -> Result<(), Box<dyn std::error::Error + 'static>> {
+    println!("{}", render_source_to_str(name, page)?);
+
+    Ok(())
+}
+
+pub fn render_source_to_str(
+    name: &str,
+    page: u32,
+) -> Result<String, Box<dyn std::error::Error + 'static>> {
     let sources_list = config::sources::read_sources()?;
     let source = sources_list.get_source(name)?;
     if source.is_offline() {
@@ -303,9 +312,8 @@ pub fn render(name: &str, page: u32) -> Result<(), Box<dyn std::error::Error + '
     }
     let page_url = index::get_page_url(name, &page, &source, source.is_offline())?;
     let body: String = ureq::get(page_url).call()?.body_mut().read_to_string()?;
-    println!("{}", wikify::wikify_html(body)?);
-
-    Ok(())
+    let body = wikify::wikify_html(body)?;
+    Ok(body)
 }
 
 pub async fn start_mcp() -> Result<(), Box<dyn std::error::Error + 'static>> {

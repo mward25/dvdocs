@@ -12,6 +12,11 @@ struct SearchSourceParams {
     pub source: Option<String>,
     pub query: String,
 }
+#[derive(Deserialize, schemars::JsonSchema)]
+struct RenderSourceParams {
+    pub source: String,
+    pub page: u32,
+}
 
 #[derive(Clone)]
 pub struct DvdocMcp;
@@ -29,6 +34,9 @@ impl DvdocMcp {
     #[tool(description = "Search through documentation")]
     async fn search(&self, params: Parameters<SearchSourceParams>) -> String {
         index::search_source_as_json(&params.0.source, &params.0.query).unwrap_or_default()
-        // serde_json::json!(cli::get_source_pages(&params.0.name).unwrap_or_default()).to_string()
+    }
+    #[tool(description = "Render a source to markdown")]
+    async fn render(&self, params: Parameters<RenderSourceParams>) -> String {
+        cli::render_source_to_str(&params.0.source, params.0.page).unwrap_or_default()
     }
 }
