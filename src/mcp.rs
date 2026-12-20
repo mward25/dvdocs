@@ -23,6 +23,11 @@ struct AddSourceParams {
     pub url: String,
 }
 
+#[derive(Deserialize, schemars::JsonSchema)]
+struct IndexSourceParams {
+    pub source: String,
+}
+
 #[derive(Clone)]
 pub struct DvdocMcp;
 
@@ -51,6 +56,15 @@ impl DvdocMcp {
             "Source added successfully".into()
         } else {
             format!("Error adding source: {}", status.err().unwrap())
+        }
+    }
+    #[tool(description = "Render a source to markdown")]
+    async fn index(&self, params: Parameters<IndexSourceParams>) -> String {
+        let status = cli::index_source(&Some(params.0.source)).await;
+        if status.is_ok() {
+            "Source indexed successfully".into()
+        } else {
+            format!("Error indexing source: {}", status.err().unwrap())
         }
     }
 }
