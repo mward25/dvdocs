@@ -17,6 +17,11 @@ struct RenderSourceParams {
     pub source: String,
     pub page: u32,
 }
+#[derive(Deserialize, schemars::JsonSchema)]
+struct AddSourceParams {
+    pub name: String,
+    pub url: String,
+}
 
 #[derive(Clone)]
 pub struct DvdocMcp;
@@ -38,5 +43,14 @@ impl DvdocMcp {
     #[tool(description = "Render a source to markdown")]
     async fn render(&self, params: Parameters<RenderSourceParams>) -> String {
         cli::render_source_to_str(&params.0.source, params.0.page).unwrap_or_default()
+    }
+    #[tool(description = "Render a source to markdown")]
+    async fn add(&self, params: Parameters<AddSourceParams>) -> String {
+        let status = cli::add_source(&Some(params.0.url), &Some(params.0.name));
+        if status.is_ok() {
+            "Source added successfully".into()
+        } else {
+            format!("Error adding source: {}", status.err().unwrap())
+        }
     }
 }
