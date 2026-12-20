@@ -1,4 +1,4 @@
-name: Auto-label TUI/CLI context
+name: Auto-label TUI/CLI/MCP context
 
 on:
   issues:
@@ -21,8 +21,9 @@ jobs:
             const contextMatch = body.match(/### Context\s*\n([^\n]+)/);
             if (contextMatch) {
               const value = contextMatch[1].trim();
-              if (value.includes('TUI')) labelsToAdd.push('TUI');
-              if (value.includes('CLI')) labelsToAdd.push('CLI');
+              if (value.includes('TUI')) labelsToAdd.push('tui');
+              if (value.includes('CLI')) labelsToAdd.push('cli');
+              if (value.includes('MCP')) labelsToAdd.push('mcp');
             }
 
             if (labelsToAdd.length > 0) {
