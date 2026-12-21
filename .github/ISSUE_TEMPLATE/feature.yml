@@ -40,9 +40,17 @@ body:
         - TUI
         - CLI
         - MCP
+        - GUI
         - TUI & CLI
         - TUI & MCP
+        - TUI & GUI
         - CLI & MCP
+        - CLI & GUI
+        - MCP & GUI
         - TUI & CLI & MCP
+        - TUI & CLI & GUI
+        - TUI & MCP & GUI
+        - CLI & MCP & GUI
+        - TUI & CLI & MCP & GUI
     validations:
       required: true

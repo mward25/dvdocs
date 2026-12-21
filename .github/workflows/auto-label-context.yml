@@ -1,4 +1,4 @@
-name: Auto-label TUI/CLI/MCP context
+name: Auto-label TUI/CLI/MCP/GUI context
 
 on:
   issues:
@@ -24,6 +24,7 @@ jobs:
               if (value.includes('TUI')) labelsToAdd.push('tui');
               if (value.includes('CLI')) labelsToAdd.push('cli');
               if (value.includes('MCP')) labelsToAdd.push('mcp');
+              if (value.includes('GUI')) labelsToAdd.push('gui');
             }
 
             if (labelsToAdd.length > 0) {
