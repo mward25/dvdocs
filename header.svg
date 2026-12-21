@@ -2,13 +2,13 @@
 <!-- Created with Inkscape (http://www.inkscape.org/) -->
 
 <svg
-   width="117.3271"
-   height="30.863754"
-   viewBox="0 0 117.3271 30.863754"
+   width="265.21881"
+   height="77.366005"
+   viewBox="0 0 265.21881 77.366004"
    version="1.1"
    id="svg1"
    inkscape:version="1.4.4 (dcaf3e7d9e, 2026-05-05)"
-   sodipodi:docname="icon.svg"
+   sodipodi:docname="header.svg"
    xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
    xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
    xmlns:xlink="http://www.w3.org/1999/xlink"
@@ -24,15 +24,15 @@
      inkscape:pagecheckerboard="0"
      inkscape:deskcolor="#d1d1d1"
      inkscape:document-units="px"
-     inkscape:zoom="6.78933"
-     inkscape:cx="102.73473"
-     inkscape:cy="30.709952"
-     inkscape:window-width="2321"
-     inkscape:window-height="1142"
+     inkscape:zoom="4.8007813"
+     inkscape:cx="153.93328"
+     inkscape:cy="33.640358"
+     inkscape:window-width="2496"
+     inkscape:window-height="1342"
      inkscape:window-x="0"
      inkscape:window-y="0"
      inkscape:window-maximized="1"
-     inkscape:current-layer="layer1" />
+     inkscape:current-layer="layer6" />
   <defs
      id="defs1">
     <linearGradient
@@ -47,7 +47,7 @@
        xlink:href="#ap107"
        preserveAspectRatio="xMidYMid"
        id="pattern91"
-       patternTransform="matrix(0.01,0,0,0.01,848.4236,536.37873)"
+       patternTransform="matrix(0.02172981,0,0,0.02172981,1845.3473,1167.1933)"
        x="0"
        y="0" />
     <pattern
@@ -176,14 +176,14 @@
      inkscape:groupmode="layer"
      id="layer4"
      inkscape:label="Background"
-     transform="translate(0.41874584,-0.34903869)">
+     transform="translate(1.4825008,1.4088558)">
     <rect
-       style="display:none;fill:url(#pattern91);fill-rule:nonzero;stroke:none"
+       style="display:none;fill:url(#pattern91);fill-rule:nonzero;stroke:none;stroke-width:2.17298"
        id="rect85"
-       width="32.29332"
-       height="32.29332"
-       x="0.043140233"
-       y="-0.058392599"
+       width="70.172768"
+       height="70.172768"
+       x="1.8326871"
+       y="1.5256741"
        inkscape:label="Mortar" />
     <rect
        style="display:inline;mix-blend-mode:normal;fill:#000000;fill-opacity:1;fill-rule:nonzero;stroke:none;stroke-opacity:1;filter:url(#filter84)"
@@ -193,21 +193,21 @@
        x="0.18411243"
        y="0.22093491"
        inkscape:label="Bricks"
-       transform="matrix(3.5924952,0,0,1,0.09318492,0)" />
+       transform="matrix(7.8064238,0,0,2.172981,1.9414333,1.6525601)" />
   </g>
   <g
      inkscape:label="DVLayer"
      inkscape:groupmode="layer"
      id="layer1"
      style="display:inline"
-     transform="translate(0.41874584,-0.34903869)">
+     transform="translate(1.4825008,1.4088558)">
     <text
        xml:space="preserve"
        style="font-size:24.9165px;writing-mode:lr-tb;direction:ltr;fill:#0000ff;stroke-width:2.07618;stroke-dasharray:none;paint-order:stroke fill markers;filter:url(#filter18)"
        x="-1.1792283"
        y="23.774586"
        id="text1"
-       transform="matrix(1.1558146,0,0,1.2843445,3.9293702,-3.417501)"><tspan
+       transform="matrix(2.5115632,0,0,2.7908562,10.277391,-5.7736046)"><tspan
          id="tspan1"
          x="-1.1792283"
          y="23.774586"
@@ -217,20 +217,20 @@
        style="fill:#15be1b;fill-opacity:1;fill-rule:nonzero;stroke:none;stroke-width:2.97756;stroke-dasharray:none;stroke-opacity:0;paint-order:stroke fill markers;filter:url(#filter84)"
        d="m 3.3508461,31.187799 c 0.2936682,-0.02004 0.5911997,0.02539 0.8845529,0 0.162363,0.0058 0.316474,-0.06629 0.4762977,-0.08243 0.2589186,-0.02614 0.5237598,0.0285 0.7824892,0 0.3279438,-0.03612 0.7097709,-0.139691 1.0206379,-0.24729 0.1724088,-0.05968 0.3371765,-0.149603 0.510319,-0.206076 0.2553527,-0.08329 0.529638,-0.07297 0.7824891,-0.16486 0.2600481,-0.09451 0.5196861,-0.200067 0.7824891,-0.288504 0.07368,-0.02479 0.4008915,-0.111594 0.510319,-0.123645 0.056469,-0.0063 0.1143188,0.01229 0.1701063,0 0.070566,-0.01555 0.1345459,-0.06136 0.2041275,-0.08244 0.4917955,-0.148947 0.9992522,-0.218068 1.4969362,-0.32972 0.365264,-0.08194 0.722504,-0.212767 1.08868,-0.288505 0.450626,-0.0932 0.905581,-0.155935 1.360851,-0.206075 0.510722,-0.05624 0.623621,-0.0103 1.122702,-0.123644 0.623285,-0.141578 1.212249,-0.439368 1.837148,-0.57701 0.157791,-0.03475 0.316473,-0.0663 0.476298,-0.08242 0.06781,-0.0068 0.136769,0.01165 0.204127,0 0.09258,-0.01602 0.180471,-0.06022 0.27217,-0.08244 0.393425,-0.09532 0.801168,-0.129302 1.190744,-0.24729 0.811353,-0.245727 1.543954,-0.768371 2.381489,-0.90673 0.237033,-0.03915 0.475588,-0.06635 0.714447,-0.08244 0.09058,-0.006 0.181945,0.01151 0.272169,0 0.434442,-0.0554 0.860739,-0.218713 1.292809,-0.288504 0.396497,-0.06405 0.798487,0.01819 1.190744,-0.04121 0.600642,-0.09095 1.161166,-0.450858 1.735085,-0.659439 0.645964,-0.234766 1.285667,-0.461434 1.905191,-0.783086 0.08906,-0.04624 0.181446,-0.08242 0.27217,-0.123644 0.102063,-0.04121 0.207037,-0.07307 0.306191,-0.123646 0.210337,-0.107295 0.414231,-0.233762 0.612383,-0.370934 0.298653,-0.206744 0.114242,-0.08919 0.306191,-0.288505 0.166961,-0.17337 0.347496,-0.311417 0.510319,-0.49458 0.293706,-0.330395 0.147761,-0.216684 0.408255,-0.453364 0.1487,-0.135107 0.312111,-0.175871 0.442276,-0.288506 0.07234,-0.0626 0.139889,-0.169468 0.204128,-0.24729"
        id="path129"
-       transform="matrix(3.8877413,0.14454699,-0.35517799,0.82721657,3.4267203,3.7103043)"
+       transform="matrix(8.447988,0.31409786,-0.77179502,1.7975259,9.1851424,9.7149809)"
        inkscape:label="Underscore" />
   </g>
   <g
      inkscape:groupmode="layer"
      id="layer6"
      inkscape:label="Border"
-     transform="translate(0.41874584,-0.34903869)">
+     transform="translate(1.4825008,1.4088558)">
     <rect
-       style="fill:none;fill-opacity:1;fill-rule:nonzero;stroke:#474747;stroke-width:2.965;stroke-dasharray:none;stroke-opacity:0;paint-order:stroke fill markers"
+       style="fill:none;fill-opacity:1;fill-rule:nonzero;stroke:#474747;stroke-width:6.44289;stroke-dasharray:none;stroke-opacity:0;paint-order:stroke fill markers"
        id="rect131"
-       width="32"
-       height="32"
-       x="0"
-       y="0.073644973" />
+       width="69.535393"
+       height="69.535393"
+       x="1.7389443"
+       y="1.8125893" />
   </g>
 </svg>
