@@ -146,15 +146,16 @@ pub fn server_up() -> Result<(), Box<dyn std::error::Error + 'static>> {
     if !detect_running() {
         let current_exe = std::env::current_exe()?;
         let mut command = Command::new(current_exe);
-        command.args(["serve", "start"])
+        command
+            .args(["serve", "start"])
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::null());
-        // Only detatch proccess on linux/unix. Cannot detatch on windows :(
+        // Only detach process on linux/unix. Cannot detach on windows :(
         #[cfg(unix)]
         {
             // Detach process
-            command.process_group(0)
+            command.process_group(0);
         }
         command.spawn()?;
     }
