@@ -26,7 +26,7 @@ cursive = "0.21.1"
 cursive-hjkl = "0.2.0"
 tokio = { version = "1.54.2", features = ["rt-multi-thread", "macros", "io-util"] }
 sanitize-filename = "0.6.0"
-httrack-sys = "3.50.5"
+httrack-sys = "0.1.0"
 axum = "0.8.9"
 tower-http = { version = "0.7.1", features = ["fs"] }
 askama = "0.16.1"

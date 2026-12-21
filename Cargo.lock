@@ -2297,9 +2297,9 @@ checksum = "62d75c6c4b2ce8385bdbe2bd2355b3df6a50f75d42b18d460d05c6e094c025b3"
 
 [[package]]
 name = "httrack-sys"
-version = "3.50.5"
+version = "0.1.0+3.50.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "067dcf4b82cccba3b68dbf12f5a1020544498957ba66143f01ad5efe30a3e573"
+checksum = "33c5f73a8a7debfbc38057962cf84b1854c90fd76c4c74020e7626424ebf2d81"
 dependencies = [
  "bindgen",
  "brotli-sys",
