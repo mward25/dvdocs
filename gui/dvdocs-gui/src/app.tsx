@@ -1,6 +1,5 @@
-import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { DvdocEntry } from './declarations';
+import { HashRouter, Route, Routes } from 'react-router';
 import {
   AppShell,
   Button,
@@ -9,54 +8,9 @@ import {
   SimpleGrid,
   Text,
 } from '@mantine/core';
+import { DocList } from './components/DocList';
+import { DocView } from './components/DocView';
 
-export function DocCard({ doc }: { doc: DvdocEntry }) {
-  return (
-    <div>
-      <Card withBorder bg="gray" radius="md">
-        <Text size="lg" ta="center">
-          {doc.source}
-        </Text>
-        <Button>Open Source</Button>
-      </Card>
-    </div>
-  );
-}
-
-export function DocList() {
-  const [sources, setSources] = useState<DvdocEntry[]>([]);
-  useEffect(() => {
-    let ignore = false;
-    window.dvdocAPI.dvdocList().then((result) => {
-      if (!ignore) {
-        setSources(
-          // Sort by source name
-          result.toSorted((a, b) => {
-            if (a.source < b.source) {
-              return -1;
-            } else if (a.source > b.source) {
-              return 1;
-            } else {
-              return 0;
-            }
-          }),
-        );
-      }
-    });
-    return () => {
-      ignore = true;
-    };
-  }, [setSources]);
-  return (
-    <div>
-      <SimpleGrid cols={3}>
-        {sources
-          ? sources.map((item) => <DocCard doc={item}></DocCard>)
-          : 'Loading...'}
-      </SimpleGrid>
-    </div>
-  );
-}
 function App() {
   return (
     <div>
@@ -71,7 +25,14 @@ const root = createRoot(document.body);
 root.render(
   <MantineProvider defaultColorScheme="dark">
     <AppShell>
-      <App />
+      <HashRouter>
+        <Routes>
+          <Route path="/" element={<App />} />
+          <Route path="sources">
+            <Route path=":source" element={<DocView />} />
+          </Route>
+        </Routes>
+      </HashRouter>
     </AppShell>
   </MantineProvider>,
 );
