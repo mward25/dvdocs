@@ -3,12 +3,14 @@ interface DvdocEntry {
   // // ...other fields as the CLI output stabilizes
   cloned: boolean;
   indexed: boolean;
-  source: String;
-  url: String;
+  source: string;
+  url: string;
 }
 
 export interface DvdocAPI {
   dvdocList: () => Promise<DvdocEntry[]>;
+  dvdocUp: () => void;
+  dvdocLoad: (link: string) => void;
   // dvdocGet: (id: string) => Promise<DvdocEntry>;
   // ...
 }

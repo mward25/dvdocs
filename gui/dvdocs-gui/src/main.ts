@@ -1,4 +1,10 @@
-import { app, BrowserWindow, ipcMain } from 'electron';
+import {
+  app,
+  BaseWindow,
+  BrowserWindow,
+  ipcMain,
+  WebContentsView,
+} from 'electron';
 import { exec, spawn, spawnSync } from 'node:child_process';
 import started from 'electron-squirrel-startup';
 
@@ -10,22 +16,43 @@ if (started) {
   app.quit();
 }
 
+let docView: WebContentsView | null = null;
+
 const createWindow = (): void => {
   // Create the browser window.
-  const mainWindow = new BrowserWindow({
+  const mainWindow = new BaseWindow({
     height: 600,
     width: 800,
+    // webPreferences: {
+    //   preload: MAIN_WINDOW_PRELOAD_WEBPACK_ENTRY,
+    //   sandbox: false,
+    // },
+  });
+  docView = new WebContentsView();
+  // and load the index.html of the app.
+  //mainWindow.loadURL(MAIN_WINDOW_WEBPACK_ENTRY);
+  // mainWindow.loadURL(MAIN_WINDOW_WEBPACK_ENTRY);
+  const mainView = new WebContentsView({
     webPreferences: {
       preload: MAIN_WINDOW_PRELOAD_WEBPACK_ENTRY,
       sandbox: false,
     },
   });
-
-  // and load the index.html of the app.
-  mainWindow.loadURL(MAIN_WINDOW_WEBPACK_ENTRY);
+  mainWindow.contentView.setLayout({
+    mainAxisAlignment: 'start',
+    orientation: 'horizontal',
+    crossAxisAlignment: 'stretch',
+    interiorMargin: { left: 0, right: 0, top: 0, bottom: 0 },
+    ignoreDefaultMainAxisMargins: false,
+  });
+  mainView.webContents.loadURL(MAIN_WINDOW_WEBPACK_ENTRY);
 
   // Open the DevTools.
-  mainWindow.webContents.openDevTools();
+  // mainWindow.webContents.openDevTools();
+  docView.webContents.loadURL('https://example.com/');
+  // view1.setBounds({ x: 0, y: 0, width: 400, height: 400 });
+  mainWindow.contentView.addChildView(mainView);
+  mainWindow.contentView.addChildView(docView);
 };
 
 // This method will be called when Electron has finished
@@ -38,6 +65,17 @@ app.whenReady().then(() => {
     });
     let output = process.stdout;
     return JSON.parse(output);
+  });
+  ipcMain.handle('dvdoc:up', () => {
+    spawnSync('dvdoc', ['-s', 'up']);
+  });
+  ipcMain.on('dvdoc:load', (_event, link: string) => {
+    console.log('Loading: ', link);
+    if (docView === null) {
+      console.error('docView was null!');
+    } else {
+      (docView as WebContentsView).webContents.loadURL(link);
+    }
   });
 
   // On OS X it's common to re-create a window in the app when the
