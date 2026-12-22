@@ -25,6 +25,19 @@ scoop install openssl
 cargo install dvdoc
 ```
 
+## Bash Completion
+
+In order to use bash completion, do the following:
+
+```bash
+source <(COMPLETE=bash dvdoc)
+```
+
+Personally, I've added a guard in my .bashrc to ensure that dvdoc is installed so I don't get an error:
+```bash
+which dvdoc &>/dev/null && eval "$(COMPLETE=bash dvdoc)"
+```
+
 ## Currently,
 
 Dive docs is a simple CLI documentation program that utilizes the documentation you already have!
