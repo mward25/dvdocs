@@ -6,6 +6,7 @@ import { contextBridge, ipcRenderer } from 'electron/renderer';
 
 contextBridge.exposeInMainWorld('dvdocAPI', {
   dvdocList: () => ipcRenderer.invoke('dvdoc:list'),
+  dvdocSearch: (query: string) => ipcRenderer.invoke('dvdoc:search', query),
   dvdocUp: () => ipcRenderer.invoke('dvdoc:up'),
   dvdocLoad: (link: string) => {
     console.log(`Sending ${link} to dvdoc:load`);

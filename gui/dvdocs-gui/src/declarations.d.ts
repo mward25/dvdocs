@@ -7,10 +7,18 @@ interface DvdocEntry {
   url: string;
 }
 
+interface DvdocSearchEntry {
+  page_index: int;
+  source: string;
+  title: string;
+  url: string;
+}
+
 export interface DvdocAPI {
   dvdocList: () => Promise<DvdocEntry[]>;
   dvdocUp: () => void;
   dvdocLoad: (link: string) => void;
+  dvdocSearch: (query: string) => Promise<DvdocSearchEntry[]>;
   // dvdocGet: (id: string) => Promise<DvdocEntry>;
   // ...
 }

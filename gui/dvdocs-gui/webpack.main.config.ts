@@ -22,30 +22,6 @@ export const mainConfig: Configuration = {
         use: ['postcss-loader'],
       },
     ],
-    // rules: [
-    //   {
-    //     test: /\.css$/i,
-    //     // `css/auto` treats `*.module.css` files as CSS modules and all other files as regular CSS
-    //     type: "css/auto",
-    //     use: [
-    //       {
-    //         loader: "postcss-loader",
-    //         options: {
-    //           postcssOptions: {
-    //             plugins: [
-    //               [
-    //                 "postcss-preset-env",
-    //                 {
-    //                   // Options
-    //                 },
-    //               ],
-    //             ],
-    //           },
-    //         },
-    //       },
-    //     ],
-    //   },
-    // ],
   },
   plugins,
   resolve: {
