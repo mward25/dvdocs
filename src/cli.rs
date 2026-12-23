@@ -114,21 +114,23 @@ pub fn search(
     name: &Option<String>,
     query: &str,
     json: bool,
+    limit: &Option<u32>,
 ) -> Result<(), Box<dyn std::error::Error + 'static>> {
+    let limit = limit.unwrap_or(20);
     let sources_list = config::sources::read_sources()?;
     let _: () = if name.is_some() {
         // Verify the source exists
         let _ = sources_list.get_source(&name.clone().unwrap())?;
         if json {
-            index::search_source_json_output(&Some(name.to_owned().unwrap()), query)?;
+            index::search_source_json_output(&Some(name.to_owned().unwrap()), query, limit)?;
         } else {
-            index::search_source_table_output(&Some(name.to_owned().unwrap()), query)?;
+            index::search_source_table_output(&Some(name.to_owned().unwrap()), query, limit)?;
         }
     } else {
         if json {
-            index::search_source_json_output(&None, query)?;
+            index::search_source_json_output(&None, query, limit)?;
         } else {
-            index::search_source_table_output(&None, query)?;
+            index::search_source_table_output(&None, query, limit)?;
         }
     };
     Ok(())

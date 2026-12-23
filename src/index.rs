@@ -379,10 +379,14 @@ fn doc2source_index(
     };
     Ok(source_index)
 }
-pub fn search_source_table_output(name: &Option<String>, query: &str) -> Result<(), IndexError> {
+pub fn search_source_table_output(
+    name: &Option<String>,
+    query: &str,
+    limit: u32,
+) -> Result<(), IndexError> {
     let mut table = Table::new();
     table.set_header(vec!["page index", "title", "url", "source"]);
-    for source in search_source(name, query)? {
+    for source in search_source(name, query, limit)? {
         table.add_row(vec![
             source.page_index.to_string(),
             source.title,
@@ -393,12 +397,20 @@ pub fn search_source_table_output(name: &Option<String>, query: &str) -> Result<
     println!("{table}");
     Ok(())
 }
-pub fn search_source_json_output(name: &Option<String>, query: &str) -> Result<(), IndexError> {
-    println!("{}", search_source_as_json(name, query)?);
+pub fn search_source_json_output(
+    name: &Option<String>,
+    query: &str,
+    limit: u32,
+) -> Result<(), IndexError> {
+    println!("{}", search_source_as_json(name, query, limit)?);
     Ok(())
 }
 
-pub fn search_source_as_json(name: &Option<String>, query: &str) -> Result<String, IndexError> {
+pub fn search_source_as_json(
+    name: &Option<String>,
+    query: &str,
+    limit: u32,
+) -> Result<String, IndexError> {
     #[derive(Serialize)]
     struct JsonTmp {
         page_index: u32,
@@ -407,7 +419,7 @@ pub fn search_source_as_json(name: &Option<String>, query: &str) -> Result<Strin
         source: String,
     }
     let mut table: Vec<JsonTmp> = Vec::new();
-    for source in search_source(name, query)? {
+    for source in search_source(name, query, limit)? {
         table.push(JsonTmp {
             page_index: source.page_index,
             title: source.title,
@@ -418,7 +430,11 @@ pub fn search_source_as_json(name: &Option<String>, query: &str) -> Result<Strin
     Ok(serde_json::json!(table).to_string())
 }
 
-pub fn search_source(name: &Option<String>, query: &str) -> Result<Vec<SourceIndex>, IndexError> {
+pub fn search_source(
+    name: &Option<String>,
+    query: &str,
+    limit: u32,
+) -> Result<Vec<SourceIndex>, IndexError> {
     let index_path = get_index_path()?;
     let fields = make_schema();
     let tantivy_dir = get_tantivy_dir(index_path)?;
@@ -439,9 +455,15 @@ pub fn search_source(name: &Option<String>, query: &str) -> Result<Vec<SourceInd
             (Occur::Must, Box::new(text_query)),
         ]);
 
-        searcher.search(&query, &TopDocs::with_limit(20).order_by_score())?
+        searcher.search(
+            &query,
+            &TopDocs::with_limit(limit as usize).order_by_score(),
+        )?
     } else {
-        searcher.search(&text_query, &TopDocs::with_limit(20).order_by_score())?
+        searcher.search(
+            &text_query,
+            &TopDocs::with_limit(limit as usize).order_by_score(),
+        )?
     };
     fields2vec_index(fields, searcher, top_docs)
 }
