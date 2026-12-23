@@ -385,13 +385,14 @@ pub fn search_source_table_output(
     limit: u32,
 ) -> Result<(), IndexError> {
     let mut table = Table::new();
-    table.set_header(vec!["page index", "title", "url", "source"]);
+    table.set_header(vec!["page index", "title", "url", "score", "source"]);
     for source in search_source(name, query, limit)? {
         table.add_row(vec![
             source.page_index.to_string(),
             source.title,
             source.url.to_string(),
             source.score.to_string(),
+            source.source.to_string(),
         ]);
     }
     println!("{table}");
@@ -416,6 +417,7 @@ pub fn search_source_as_json(
         page_index: u32,
         title: String,
         url: String,
+        score: String,
         source: String,
     }
     let mut table: Vec<JsonTmp> = Vec::new();
@@ -424,7 +426,8 @@ pub fn search_source_as_json(
             page_index: source.page_index,
             title: source.title,
             url: source.url.to_string(),
-            source: source.score.to_string(),
+            score: source.score.to_string(),
+            source: source.source.to_string(),
         });
     }
     Ok(serde_json::json!(table).to_string())
