@@ -5,9 +5,10 @@ import {
   ipcMain,
   WebContentsView,
 } from 'electron';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import started from 'electron-squirrel-startup';
 import { DvdocSourceAddEntry } from './declarations.d';
+import { promisify } from 'node:util';
 
 declare const MAIN_WINDOW_WEBPACK_ENTRY: string;
 declare const MAIN_WINDOW_PRELOAD_WEBPACK_ENTRY: string;
@@ -19,7 +20,7 @@ if (started) {
 
 let docView: WebContentsView | null = null;
 
-const createWindow = (): void => {
+const createWindow = (): WebContentsView => {
   // Create the browser window.
   const mainWindow = new BaseWindow({
     height: 600,
@@ -29,7 +30,11 @@ const createWindow = (): void => {
     //   sandbox: false,
     // },
   });
-  docView = new WebContentsView();
+  docView = new WebContentsView({
+    webPreferences: {
+      sandbox: true,
+    },
+  });
   // and load the index.html of the app.
   //mainWindow.loadURL(MAIN_WINDOW_WEBPACK_ENTRY);
   // mainWindow.loadURL(MAIN_WINDOW_WEBPACK_ENTRY);
@@ -54,12 +59,22 @@ const createWindow = (): void => {
   // view1.setBounds({ x: 0, y: 0, width: 400, height: 400 });
   mainWindow.contentView.addChildView(mainView);
   mainWindow.contentView.addChildView(docView);
+
+  return mainView;
 };
 
 // This method will be called when Electron has finished
 // initialization and is ready to create browser windows.
 // Some APIs can only be used after this event occurs.
 app.whenReady().then(() => {
+  // On OS X it's common to re-create a window in the app when the
+  // dock icon is clicked and there are no other windows open.
+  app.on('activate', () => {
+    if (BrowserWindow.getAllWindows().length === 0) {
+      createWindow();
+    }
+  });
+  let main = createWindow();
   ipcMain.handle('dvdoc:list', () => {
     let process = spawnSync('dvdoc', ['-s', 'list', '-j'], {
       encoding: 'utf8',
@@ -81,6 +96,21 @@ app.whenReady().then(() => {
   ipcMain.handle('dvdoc:up', () => {
     spawnSync('dvdoc', ['-s', 'up']);
   });
+  ipcMain.on('dvdoc:index-source', (_entry, source: string) => {
+    // promisify(() => {
+    //   console.log('Indexing with');
+    //   spawnSync('dvdoc', ['-s', 'index', source])
+    //   console.log('Indexed with dvdoc');
+    // }).call({})
+    //   .then(() => {
+    //     // Send to renderer
+    //     main.webContents.send('dvdoc:index-source-done', source);
+    //   });
+    spawn('dvdoc', ['-s', 'index', source]).on('close', (_code) => {
+      console.log(`Finished indexing ${source}!`);
+      main.webContents.send('dvdoc:index-source-done', source);
+    });
+  });
   ipcMain.on('dvdoc:load', (_event, link: string) => {
     console.log('Loading: ', link);
     if (docView === null) {
@@ -96,15 +126,6 @@ app.whenReady().then(() => {
       spawnSync('dvdoc', ['-s', 'add', '-n', source.name, source.url]);
     }
   });
-
-  // On OS X it's common to re-create a window in the app when the
-  // dock icon is clicked and there are no other windows open.
-  app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) {
-      createWindow();
-    }
-  });
-  createWindow();
 });
 
 // Quit when all windows are closed, except on macOS. There, it's common
