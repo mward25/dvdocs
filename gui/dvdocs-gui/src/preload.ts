@@ -15,4 +15,11 @@ contextBridge.exposeInMainWorld('dvdocAPI', {
   dvdocAddSource: (source: DvdocSourceAddEntry) => {
     ipcRenderer.send('dvdoc:add-source', source);
   },
+  dvdocIndexSource: (source: string) => {
+    ipcRenderer.send('dvdoc:index-source', source);
+  },
+  onDvdocIndexSourceDone: (callback: Function) =>
+    ipcRenderer.on('dvdoc:index-source-done', (_event, value) =>
+      callback(value),
+    ),
 });

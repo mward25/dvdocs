@@ -1,2 +1,4 @@
 /target
 /gui/dvdocs-gui/.webpack
+# Lock files for sifz (synfig files)
+*.sifz.*

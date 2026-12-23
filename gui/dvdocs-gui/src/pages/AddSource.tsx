@@ -1,8 +1,9 @@
 import { Button, SimpleGrid, TextInput } from '@mantine/core';
 import { useForm } from '@mantine/form';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 
 export default function AddSourcePage() {
+  const navigate = useNavigate();
   const form = useForm({
     mode: 'uncontrolled',
     initialValues: {
@@ -24,6 +25,7 @@ export default function AddSourcePage() {
             name: values['source'],
             url: values['url'],
           });
+          navigate('/');
         })}
       >
         <TextInput

@@ -6,6 +6,7 @@ import { DocList } from './components/DocList';
 import { DocSearchSpotLight } from './components/SearchButton';
 import { AddSourceButton } from './components/AddSourceButton';
 import AddSourcePage from './pages/AddSource';
+import { IndexSource } from './pages/IndexSource';
 
 function App() {
   return (
@@ -26,9 +27,9 @@ root.render(
         <Routes>
           <Route path="/" element={<App />} />
           <Route path="add-source" element={<AddSourcePage />} />
-          {/* <Route path="sources"> */}
-          {/*   <Route path=":source" element={<DocView />} /> */}
-          {/* </Route> */}
+          <Route path="index">
+            <Route path=":source" element={<IndexSource />} />
+          </Route>
         </Routes>
       </HashRouter>
     </AppShell>
