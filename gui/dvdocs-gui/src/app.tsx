@@ -30,6 +30,9 @@ root.render(
           <Route path="index">
             <Route path=":source" element={<IndexSource />} />
           </Route>
+          <Route path="clone">
+            <Route path=":source" element={<IndexSource />} />
+          </Route>
         </Routes>
       </HashRouter>
     </AppShell>

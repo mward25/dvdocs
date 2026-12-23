@@ -22,4 +22,11 @@ contextBridge.exposeInMainWorld('dvdocAPI', {
     ipcRenderer.on('dvdoc:index-source-done', (_event, value) =>
       callback(value),
     ),
+  dvdocCloneSource: (source: string) => {
+    ipcRenderer.send('dvdoc:clone-source', source);
+  },
+  onDvdocCloneSourceDone: (callback: Function) =>
+    ipcRenderer.on('dvdoc:clone-source-done', (_event, value) =>
+      callback(value),
+    ),
 });

@@ -25,19 +25,12 @@ const createWindow = (): WebContentsView => {
   const mainWindow = new BaseWindow({
     height: 600,
     width: 800,
-    // webPreferences: {
-    //   preload: MAIN_WINDOW_PRELOAD_WEBPACK_ENTRY,
-    //   sandbox: false,
-    // },
   });
   docView = new WebContentsView({
     webPreferences: {
       sandbox: true,
     },
   });
-  // and load the index.html of the app.
-  //mainWindow.loadURL(MAIN_WINDOW_WEBPACK_ENTRY);
-  // mainWindow.loadURL(MAIN_WINDOW_WEBPACK_ENTRY);
   const mainView = new WebContentsView({
     webPreferences: {
       preload: MAIN_WINDOW_PRELOAD_WEBPACK_ENTRY,
@@ -56,7 +49,6 @@ const createWindow = (): WebContentsView => {
   // Open the DevTools.
   // mainWindow.webContents.openDevTools();
   docView.webContents.loadURL('https://example.com/');
-  // view1.setBounds({ x: 0, y: 0, width: 400, height: 400 });
   mainWindow.contentView.addChildView(mainView);
   mainWindow.contentView.addChildView(docView);
 
@@ -97,18 +89,15 @@ app.whenReady().then(() => {
     spawnSync('dvdoc', ['-s', 'up']);
   });
   ipcMain.on('dvdoc:index-source', (_entry, source: string) => {
-    // promisify(() => {
-    //   console.log('Indexing with');
-    //   spawnSync('dvdoc', ['-s', 'index', source])
-    //   console.log('Indexed with dvdoc');
-    // }).call({})
-    //   .then(() => {
-    //     // Send to renderer
-    //     main.webContents.send('dvdoc:index-source-done', source);
-    //   });
     spawn('dvdoc', ['-s', 'index', source]).on('close', (_code) => {
       console.log(`Finished indexing ${source}!`);
       main.webContents.send('dvdoc:index-source-done', source);
+    });
+  });
+  ipcMain.on('dvdoc:clone-source', (_entry, source: string) => {
+    spawn('dvdoc', ['-s', 'clone', source]).on('close', (_code) => {
+      console.log(`Finished cloning ${source}!`);
+      main.webContents.send('dvdoc:clone-source-done', source);
     });
   });
   ipcMain.on('dvdoc:load', (_event, link: string) => {

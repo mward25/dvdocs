@@ -17,7 +17,9 @@ export function DocCard({ doc }: { doc: DvdocEntry }) {
         >
           Open
         </Button>
-        {/* <Button color='grape'>Clone</Button> */}
+        <Button component={Link} to={'/clone/' + doc.source} color="grape">
+          Clone
+        </Button>
         <Button component={Link} to={'/index/' + doc.source} color="violet">
           Index
         </Button>
