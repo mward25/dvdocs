@@ -43,7 +43,7 @@ impl DvdocMcp {
     }
     #[tool(description = "Search through documentation")]
     async fn search(&self, params: Parameters<SearchSourceParams>) -> String {
-        index::search_source_as_json(&params.0.source, &params.0.query).unwrap_or_default()
+        index::search_source_as_json(&params.0.source, &params.0.query, 20).unwrap_or_default()
     }
     #[tool(description = "Render a source to markdown")]
     async fn render(&self, params: Parameters<RenderSourceParams>) -> String {

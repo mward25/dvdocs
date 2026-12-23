@@ -87,6 +87,8 @@ enum Commands {
         name: Option<String>,
         #[arg(short, long)]
         json: bool,
+        #[arg(short, long)]
+        limit: Option<u32>,
     },
     #[command(about = "Prints a list of all sources")]
     List {
@@ -136,9 +138,14 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             cli::prompt_reindex_if_needed(skip_prompts).await?;
             cli::index_source(name).await?;
         }
-        Commands::Search { name, query, json } => {
+        Commands::Search {
+            name,
+            query,
+            json,
+            limit,
+        } => {
             cli::prompt_reindex_if_needed(skip_prompts).await?;
-            cli::search(name, query, *json)?;
+            cli::search(name, query, *json, limit)?;
         }
         Commands::Tui {} => {
             cli::prompt_reindex_if_needed(skip_prompts).await?;

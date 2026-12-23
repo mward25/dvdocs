@@ -299,7 +299,7 @@ fn search_view(
 
                             layout.add_child(
                                 make_source_view(
-                                    index::search_source(&name.clone(), field).unwrap(),
+                                    index::search_source(&name.clone(), field, 20).unwrap(),
                                 )
                                 .with_name("sources_query_list"),
                             );
