@@ -3,13 +3,16 @@
 // https://www.electronjs.org/docs/latest/tutorial/process-model#preload-scripts
 
 import { contextBridge, ipcRenderer } from 'electron/renderer';
+import { DvdocSourceAddEntry } from './declarations';
 
 contextBridge.exposeInMainWorld('dvdocAPI', {
   dvdocList: () => ipcRenderer.invoke('dvdoc:list'),
   dvdocSearch: (query: string) => ipcRenderer.invoke('dvdoc:search', query),
   dvdocUp: () => ipcRenderer.invoke('dvdoc:up'),
   dvdocLoad: (link: string) => {
-    console.log(`Sending ${link} to dvdoc:load`);
     ipcRenderer.send('dvdoc:load', link);
+  },
+  dvdocAddSource: (source: DvdocSourceAddEntry) => {
+    ipcRenderer.send('dvdoc:add-source', source);
   },
 });
