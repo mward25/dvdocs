@@ -42,6 +42,7 @@ export function DocSearchSpotLight() {
       </Button>
       <Spotlight.Root query={query} onQueryChange={setQuery}>
         <Spotlight.Search placeholder="Search Through All Sources" />
+        {/* I may have found the solution! Maybe try swapping out the whole ActionsList rather than just all the nodes! */}
         <Spotlight.ActionsList>
           {actionNodes ? (
             actionNodes

@@ -14,11 +14,17 @@ interface DvdocSearchEntry {
   url: string;
 }
 
+interface DvdocSourceAddEntry {
+  name: string | undefined;
+  url: string;
+}
+
 export interface DvdocAPI {
   dvdocList: () => Promise<DvdocEntry[]>;
   dvdocUp: () => void;
   dvdocLoad: (link: string) => void;
   dvdocSearch: (query: string) => Promise<DvdocSearchEntry[]>;
+  dvdocAddSource: (source: DvdocSourceAddEntry) => void;
   // dvdocGet: (id: string) => Promise<DvdocEntry>;
   // ...
 }

@@ -5,8 +5,9 @@ import {
   ipcMain,
   WebContentsView,
 } from 'electron';
-import { exec, spawn, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import started from 'electron-squirrel-startup';
+import { DvdocSourceAddEntry } from './declarations.d';
 
 declare const MAIN_WINDOW_WEBPACK_ENTRY: string;
 declare const MAIN_WINDOW_PRELOAD_WEBPACK_ENTRY: string;
@@ -86,6 +87,13 @@ app.whenReady().then(() => {
       console.error('docView was null!');
     } else {
       (docView as WebContentsView).webContents.loadURL(link);
+    }
+  });
+  ipcMain.on('dvdoc:add-source', (_event, source: DvdocSourceAddEntry) => {
+    if (source.name == undefined) {
+      spawnSync('dvdoc', ['-s', 'add', source.url]);
+    } else {
+      spawnSync('dvdoc', ['-s', 'add', '-n', source.name, source.url]);
     }
   });
 
