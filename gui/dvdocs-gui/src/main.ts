@@ -66,6 +66,17 @@ app.whenReady().then(() => {
     let output = process.stdout;
     return JSON.parse(output);
   });
+  ipcMain.handle('dvdoc:search', (_event, query: string | undefined) => {
+    console.log('Searching!');
+    if (query == undefined) {
+      return {};
+    }
+    let process = spawnSync('dvdoc', ['-s', 'search', '-j', query], {
+      encoding: 'utf8',
+    });
+    let output = process.stdout;
+    return JSON.parse(output);
+  });
   ipcMain.handle('dvdoc:up', () => {
     spawnSync('dvdoc', ['-s', 'up']);
   });

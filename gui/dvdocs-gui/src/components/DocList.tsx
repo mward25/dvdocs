@@ -10,8 +10,12 @@ export function DocCard({ doc }: { doc: DvdocEntry }) {
         <Text size="lg" ta="center">
           {doc.source}
         </Text>
-        <Button component={Link} to={`/sources/${doc.source}`}>
-          Open Source
+        <Button
+          onClick={() => {
+            window.dvdocAPI.dvdocLoad(doc.url);
+          }}
+        >
+          Open
         </Button>
       </Card>
     </div>
