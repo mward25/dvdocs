@@ -1,9 +1,23 @@
-import { Button, Card, SimpleGrid, Text } from '@mantine/core';
+import { Button, Card, SimpleGrid, Text, Tooltip } from '@mantine/core';
 import { DvdocEntry } from '../declarations';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 
-export function DocCard({ doc }: { doc: DvdocEntry }) {
+export function DocCard({ doc, online }: { doc: DvdocEntry; online: boolean }) {
+  let [offlineUrl, setOfflineUrl] = useState<string>();
+  useEffect(() => {
+    let ignore = false;
+    window.dvdocAPI.dvdocOfflineUrl(doc.source, undefined).then((result) => {
+      if (!ignore) {
+        setOfflineUrl(result);
+      }
+    });
+    return () => {
+      ignore = true;
+    };
+  }, [setOfflineUrl]);
+  let can_display =
+    (doc.cloned == true && offlineUrl != undefined) || online == true;
   return (
     <div>
       <Card withBorder bg="gray" radius="md">
@@ -12,8 +26,14 @@ export function DocCard({ doc }: { doc: DvdocEntry }) {
         </Text>
         <Button
           onClick={() => {
-            window.dvdocAPI.dvdocLoad(doc.url);
+            if (online) {
+              window.dvdocAPI.dvdocLoad(doc.url);
+            } else {
+              // I can do cast here because we defined the button as disabled when offlineUrl is undefined, so I know if the user clicks the button that offlineUrl is not undefined.
+              window.dvdocAPI.dvdocLoad(offlineUrl as string);
+            }
           }}
+          disabled={!can_display}
         >
           Open
         </Button>
@@ -28,7 +48,7 @@ export function DocCard({ doc }: { doc: DvdocEntry }) {
   );
 }
 
-export function DocList() {
+export function DocList({ online }: { online: boolean }) {
   const [sources, setSources] = useState<DvdocEntry[]>([]);
   useEffect(() => {
     let ignore = false;
@@ -56,7 +76,9 @@ export function DocList() {
     <div>
       <SimpleGrid cols={3}>
         {sources
-          ? sources.map((item) => <DocCard doc={item}></DocCard>)
+          ? sources.map((item) => (
+              <DocCard online={online} doc={item}></DocCard>
+            ))
           : 'Loading...'}
       </SimpleGrid>
     </div>

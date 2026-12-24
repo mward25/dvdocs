@@ -15,6 +15,8 @@ contextBridge.exposeInMainWorld('dvdocAPI', {
   dvdocAddSource: (source: DvdocSourceAddEntry) => {
     ipcRenderer.send('dvdoc:add-source', source);
   },
+  dvdocOfflineUrl: (name: string | undefined, page: number | undefined) =>
+    ipcRenderer.invoke('dvdoc:offline-url', name, page),
   dvdocIndexSource: (source: string) => {
     ipcRenderer.send('dvdoc:index-source', source);
   },
