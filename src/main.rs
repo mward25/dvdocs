@@ -74,6 +74,8 @@ enum Commands {
         #[arg(add = ArgValueCompleter::new(cli::source_completions))]
         name: String,
     },
+    #[command(about = "Reclones existing sources that are configured to be cloned")]
+    Reclone {},
     #[command(about = "Removes a clone of a source")]
     Unclone {
         #[arg(add = ArgValueCompleter::new(cli::source_completions))]
@@ -123,6 +125,8 @@ enum Commands {
         name: Option<String>,
         page: Option<u32>,
     },
+    #[command(about = "Reclones and Reindexes so your data matches your config.")]
+    Refresh {},
     #[command(about = "Launch TUI")]
     Tui {},
     #[command(about = "Start Server")]
@@ -235,6 +239,13 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         Commands::Remove { name } => {
             cli::remove_source(name)?;
+        }
+        Commands::Reclone {} => {
+            cli::prompt_reindex_if_needed(skip_prompts).await?;
+            cli::reclone().await?;
+        }
+        Commands::Refresh {} => {
+            cli::refresh().await?;
         }
     }
     Ok(())
