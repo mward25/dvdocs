@@ -24,6 +24,10 @@ export interface DvdocAPI {
   dvdocUp: () => void;
   dvdocLoad: (link: string) => void;
   dvdocSearch: (query: string) => Promise<DvdocSearchEntry[]>;
+  dvdocOfflineUrl: (
+    name: string | undefined,
+    page: number | undefined,
+  ) => Promise<string>;
   dvdocAddSource: (source: DvdocSourceAddEntry) => void;
   dvdocIndexSource: (source: string) => Promise<void>;
   onDvdocIndexSourceDone: (callback: Function) => void;

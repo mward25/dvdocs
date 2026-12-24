@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 
 export function AddSourceButton() {
   return (
-    <Button component={Link} to="/add-source" color="green" fullWidth={true}>
+    <Button component={Link} to="/add-source" color="green">
       Add Source
     </Button>
   );

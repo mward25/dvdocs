@@ -1,20 +1,33 @@
 import { createRoot } from 'react-dom/client';
 import { HashRouter, Route, Routes } from 'react-router';
-import { AppShell, MantineProvider } from '@mantine/core';
+import { AppShell, Group, MantineProvider, Switch } from '@mantine/core';
 
 import { DocList } from './components/DocList';
 import { DocSearchSpotLight } from './components/SearchButton';
 import { AddSourceButton } from './components/AddSourceButton';
 import AddSourcePage from './pages/AddSource';
 import { IndexSource } from './pages/IndexSource';
+import { useState } from 'react';
 
 function App() {
+  let [online, setOnline] = useState(true);
   return (
     <div>
       <DocSearchSpotLight />
-      <AddSourceButton />
+      <Group justify="space-between">
+        <AddSourceButton />
+        <Switch
+          checked={online}
+          onChange={(e) => {
+            setOnline(e.currentTarget.checked);
+          }}
+          size="xl"
+          onLabel="Online"
+          offLabel="Offline"
+        />
+      </Group>
       <h2>Sources</h2>
-      <DocList />
+      <DocList online={online} />
     </div>
   );
 }

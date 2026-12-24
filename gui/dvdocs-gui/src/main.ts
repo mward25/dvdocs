@@ -85,6 +85,28 @@ app.whenReady().then(() => {
     let output = process.stdout;
     return JSON.parse(output);
   });
+  ipcMain.handle(
+    'dvdoc:offline-url',
+    (_event, name: string | undefined, page: number | undefined) => {
+      let args = ['-s', 'offline-url'];
+      if (name != undefined) {
+        args.push(name);
+      }
+      if (page != undefined) {
+        if (name == undefined) {
+          console.error(
+            'Page was defined, but name was not. This will result in invalid behavior.',
+          );
+        }
+        args.push(page.toString());
+      }
+      let process = spawnSync('dvdoc', args, {
+        encoding: 'utf8',
+      });
+      let output = process.stdout;
+      return output.trim();
+    },
+  );
   ipcMain.handle('dvdoc:up', () => {
     spawnSync('dvdoc', ['-s', 'up']);
   });
