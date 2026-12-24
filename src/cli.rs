@@ -396,3 +396,18 @@ pub fn remove_source(name: &String) -> Result<(), Box<dyn std::error::Error + 's
     sources::write_sources(&sources_list)?;
     Ok(())
 }
+
+pub async fn reclone() -> Result<(), Box<dyn std::error::Error + 'static>> {
+    let sources_list = config::sources::read_sources()?;
+    for (name, source) in sources_list.sources {
+        if source.is_offline() {
+            clone_source(&name).await?;
+        }
+    }
+    Ok(())
+}
+pub async fn refresh() -> Result<(), Box<dyn std::error::Error + 'static>> {
+    reindex(true).await?;
+    reclone().await?;
+    Ok(())
+}
