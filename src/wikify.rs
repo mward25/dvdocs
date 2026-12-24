@@ -184,3 +184,10 @@ pub fn wikify_html(file_str: String) -> Result<String, WikifyError> {
         .build();
     Ok(converter.convert(new_html)?)
 }
+
+pub fn unwikify_source(name: &String) -> Result<(), WikifyError> {
+    let path = get_wiki_path_for_name(name)?;
+    // Ignore errors
+    let _ = fs::remove_dir_all(path);
+    Ok(())
+}

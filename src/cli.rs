@@ -377,3 +377,7 @@ pub fn unclone(name: &String) -> Result<(), Box<dyn std::error::Error + 'static>
 
     Ok(())
 }
+pub fn unwikify(name: &String) -> Result<(), Box<dyn std::error::Error + 'static>> {
+    wikify::unwikify_source(name)?;
+    Ok(())
+}

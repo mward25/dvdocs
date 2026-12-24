@@ -78,6 +78,11 @@ enum Commands {
         #[arg(add = ArgValueCompleter::new(cli::source_completions_offline))]
         name: String,
     },
+    #[command(about = "Removes an existing wiki")]
+    Unwikify {
+        #[arg(add = ArgValueCompleter::new(cli::source_completions_offline))]
+        name: String,
+    },
     #[command(about = "Prints directory wiki is stored in")]
     WikiDir {
         #[arg(add = ArgValueCompleter::new(cli::source_completions))]
@@ -204,6 +209,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         Commands::Wikify { name } => {
             cli::wikify(name)?;
+        }
+        Commands::Unwikify { name } => {
+            cli::prompt_reindex_if_needed(skip_prompts).await?;
+            cli::unwikify(name)?;
         }
         Commands::WikiDir { name } => {
             cli::wiki_dir(name)?;
