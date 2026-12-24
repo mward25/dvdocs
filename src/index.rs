@@ -11,7 +11,7 @@ use readable_rs::ExtractOptions;
 use serde::Serialize;
 use spider::compact_str::CompactString;
 use tantivy::{
-    ReloadPolicy, TantivyDocument,
+    ReloadPolicy, TantivyDocument, Term,
     collector::TopDocs,
     query::{BooleanQuery, Occur, QueryParser, QueryParserError, TermQuery},
     schema::{Field, IndexRecordOption, STORED, STRING, Schema, TEXT, Value},
@@ -609,6 +609,19 @@ fn index_directory(
     Ok(())
 }
 
+pub fn unindex_source(name: &str) -> Result<(), IndexError> {
+    let index_path = get_index_path()?;
+
+    let fields = make_schema();
+
+    let tantivy_dir = get_tantivy_dir(index_path)?;
+    let index = open_tantivy(&fields.schema, tantivy_dir)?;
+    let index_writer: tantivy::IndexWriter = index.writer(100_000_000)?;
+    let source_name_term = Term::from_field_text(fields.source, name);
+    index_writer.delete_term(source_name_term);
+    Ok(())
+}
+
 pub async fn index_source(
     name: String,
     source_url: Url,
@@ -616,6 +629,7 @@ pub async fn index_source(
 ) -> Result<(), IndexError> {
     ensure_index_path()?;
     let index_path = get_index_path()?;
+    unindex_source(&name)?;
 
     let fields = make_schema();
 
