@@ -361,7 +361,19 @@ pub fn unindex(name: &String) -> Result<(), Box<dyn std::error::Error + 'static>
     // Verify source exists
     let _ = sources_list.get_source(name.as_str())?;
     index::unindex_source(name)?;
+    sources_list.sources.get_mut(name).unwrap().indexed = Some(false);
+    sources::write_sources(&sources_list)?;
+    Ok(())
+}
+
+pub fn unclone(name: &String) -> Result<(), Box<dyn std::error::Error + 'static>> {
+    cloner::unclone_source(name)?;
+    let mut sources_list = config::sources::read_sources()?;
+    // Verify source exists
+    let _ = sources_list.get_source(name.as_str())?;
+    index::unindex_source(name)?;
     sources_list.sources.get_mut(name).unwrap().offline = Some(false);
     sources::write_sources(&sources_list)?;
+
     Ok(())
 }
