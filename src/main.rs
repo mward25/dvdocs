@@ -59,6 +59,8 @@ enum Commands {
         #[arg(short, long)]
         if_needed: bool,
     },
+    #[command(about = "Removes a source from the index")]
+    Unindex { name: String },
     #[command(about = "Makes an offline clone of a source")]
     Clone {
         #[arg(add = ArgValueCompleter::new(cli::source_completions))]
@@ -143,6 +145,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         Commands::Index { name } => {
             cli::prompt_reindex_if_needed(skip_prompts).await?;
             cli::index_source(name).await?;
+        }
+        Commands::Unindex { name } => {
+            cli::unindex(name)?;
         }
         Commands::Search {
             name,
