@@ -1,13 +1,12 @@
 use std::{
+    collections::BTreeMap,
     fs,
-    io::{self, Write},
+    io::{self},
     path,
 };
 
 use serde::{Deserialize, Serialize};
 use url::Url;
-
-use std::collections::HashMap;
 
 use super::utils;
 
@@ -87,13 +86,13 @@ impl Source {
 #[derive(Serialize, Deserialize)]
 pub struct Sources {
     /// Name -> Source
-    pub sources: HashMap<String, Source>,
+    pub sources: BTreeMap<String, Source>,
 }
 
 impl Sources {
     pub fn new() -> Sources {
         Sources {
-            sources: HashMap::new(),
+            sources: BTreeMap::new(),
         }
     }
     pub fn has_source(&self, name: &str) -> bool {
@@ -117,6 +116,20 @@ impl Sources {
             // if found:
             //  - return error.
             Err(SourcesError::Duplicate(name.to_string()))
+        }
+    }
+    pub fn remove_source(&mut self, name: &str) -> Result<(), SourcesError> {
+        if self.has_source(name) {
+            let val = self.sources.remove(name);
+            if val.is_none() {
+                return Err(SourcesError::NotFound(format!(
+                    "Nothing to remove at {}",
+                    name
+                )));
+            }
+            Ok(())
+        } else {
+            Err(SourcesError::NotFound(name.to_string()))
         }
     }
     pub fn flag_indexed(&mut self, name: &str) -> Result<(), SourcesError> {
@@ -153,13 +166,6 @@ fn get_sources_config_file_path() -> io::Result<path::PathBuf> {
     Ok(config_dir.join("sources.toml"))
 }
 
-fn get_sources_config_file() -> io::Result<fs::File> {
-    fs::OpenOptions::new()
-        .read(true)
-        .write(true)
-        .open(get_sources_config_file_path().unwrap())
-}
-
 fn read_sources_from_string(sources: &str) -> Result<Sources, io::Error> {
     // If empty, return blank sources
     if sources.is_empty() {
@@ -180,10 +186,12 @@ pub fn read_sources() -> io::Result<Sources> {
     read_sources_from_string(&sources)
 }
 
+pub fn sources_to_str(sources_v: &Sources) -> Result<String, io::Error> {
+    Ok(toml::to_string_pretty(sources_v).unwrap())
+}
 pub fn write_sources(sources_v: &Sources) -> io::Result<()> {
-    let mut sources_file = get_sources_config_file()?;
-    sources_file.write_all(&toml::to_string_pretty(sources_v).unwrap().into_bytes())?;
-    sources_file.sync_all()?;
+    println!("Writing '{}'", sources_to_str(sources_v)?);
+    fs::write(get_sources_config_file_path()?, sources_to_str(sources_v)?)?;
     Ok(())
 }
 
@@ -362,5 +370,29 @@ url = \"https://docs.rs/spider/2.54.9/spider/\",
 url = \"https://docs.rs/spider/2.54.9/spider/\"",
         );
         assert!(sources.is_err());
+    }
+    #[test]
+    fn it_removes_source() {
+        let mut sources = read_sources_from_string(
+            "\
+[sources.qt]
+url = \"https://doc.qt.io/qt-6/\"
+indexed = true
+[sources.spider]
+url = \"https://docs.rs/spider/2.54.9/spider/\"",
+        )
+        .unwrap();
+        println!("{}", sources_to_str(&sources).unwrap());
+        assert!(sources.has_source("qt"));
+        assert!(sources.remove_source("qt").is_ok());
+
+        assert!(!sources.has_source("qt"));
+
+        assert_eq!(
+            sources_to_str(&sources).unwrap(),
+            "\
+[sources.spider]
+url = \"https://docs.rs/spider/2.54.9/spider/\"\n"
+        )
     }
 }

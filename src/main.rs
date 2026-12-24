@@ -49,6 +49,11 @@ enum Commands {
         #[arg(short, long)]
         online: bool,
     },
+    #[command(about = "Removes a source completely (including indexes, clones, and wiki's)")]
+    Remove {
+        #[arg(add = ArgValueCompleter::new(cli::source_completions))]
+        name: String,
+    },
     #[command(about = "Indexes a source")]
     Index {
         #[arg(add = ArgValueCompleter::new(cli::source_completions))]
@@ -59,13 +64,27 @@ enum Commands {
         #[arg(short, long)]
         if_needed: bool,
     },
+    #[command(about = "Removes a source from the index")]
+    Unindex {
+        #[arg(add = ArgValueCompleter::new(cli::source_completions))]
+        name: String,
+    },
     #[command(about = "Makes an offline clone of a source")]
     Clone {
         #[arg(add = ArgValueCompleter::new(cli::source_completions))]
         name: String,
     },
+    Unclone {
+        #[arg(add = ArgValueCompleter::new(cli::source_completions))]
+        name: String,
+    },
     #[command(about = "Turns a cloned source into a searchable markdown wiki")]
     Wikify {
+        #[arg(add = ArgValueCompleter::new(cli::source_completions_offline))]
+        name: String,
+    },
+    #[command(about = "Removes an existing wiki")]
+    Unwikify {
         #[arg(add = ArgValueCompleter::new(cli::source_completions_offline))]
         name: String,
     },
@@ -144,6 +163,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             cli::prompt_reindex_if_needed(skip_prompts).await?;
             cli::index_source(name).await?;
         }
+        Commands::Unindex { name } => {
+            cli::unindex(name)?;
+        }
         Commands::Search {
             name,
             query,
@@ -172,6 +194,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             cli::prompt_reindex_if_needed(skip_prompts).await?;
             cli::clone_source(name).await?;
         }
+        Commands::Unclone { name } => {
+            cli::prompt_reindex_if_needed(skip_prompts).await?;
+            cli::unclone(name)?;
+        }
         Commands::Serve { cmd } => match cmd {
             ServeCommands::Start {} => {
                 cli::server_start().await;
@@ -189,6 +215,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         Commands::Wikify { name } => {
             cli::wikify(name)?;
         }
+        Commands::Unwikify { name } => {
+            cli::prompt_reindex_if_needed(skip_prompts).await?;
+            cli::unwikify(name)?;
+        }
         Commands::WikiDir { name } => {
             cli::wiki_dir(name)?;
         }
@@ -201,6 +231,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         Commands::OfflineUrl { name, page } => {
             cli::offline_url(name, page)?;
+        }
+        Commands::Remove { name } => {
+            cli::remove_source(name)?;
         }
     }
     Ok(())

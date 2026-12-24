@@ -616,9 +616,10 @@ pub fn unindex_source(name: &str) -> Result<(), IndexError> {
 
     let tantivy_dir = get_tantivy_dir(index_path)?;
     let index = open_tantivy(&fields.schema, tantivy_dir)?;
-    let index_writer: tantivy::IndexWriter = index.writer(100_000_000)?;
+    let mut index_writer: tantivy::IndexWriter = index.writer(100_000_000)?;
     let source_name_term = Term::from_field_text(fields.source, name);
     index_writer.delete_term(source_name_term);
+    index_writer.commit()?;
     Ok(())
 }
 

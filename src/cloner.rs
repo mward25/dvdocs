@@ -64,6 +64,13 @@ pub async fn clone_source(name: &str, url: &Url) -> Result<(), CloneError> {
     }
 }
 
+pub fn unclone_source(name: &str) -> Result<(), CloneError> {
+    let path = get_cloner_path_for_name(name)?;
+    // Ignore error
+    let _ = fs::remove_dir_all(path);
+    Ok(())
+}
+
 pub async fn clone_path_source(name: &str, url: &Url) -> Result<(), CloneError> {
     ensure_cloner_path_for_name(name)?;
     let cloner_path = get_cloner_path_for_name(name)?;

@@ -355,3 +355,44 @@ pub fn offline_url(
 
     Ok(())
 }
+
+pub fn unindex(name: &String) -> Result<(), Box<dyn std::error::Error + 'static>> {
+    let mut sources_list = config::sources::read_sources()?;
+    // Verify source exists
+    let _ = sources_list.get_source(name.as_str())?;
+    index::unindex_source(name)?;
+    sources_list.sources.get_mut(name).unwrap().indexed = Some(false);
+    sources::write_sources(&sources_list)?;
+    Ok(())
+}
+
+pub fn unclone(name: &String) -> Result<(), Box<dyn std::error::Error + 'static>> {
+    cloner::unclone_source(name)?;
+    let mut sources_list = config::sources::read_sources()?;
+    // Verify source exists
+    let _ = sources_list.get_source(name.as_str())?;
+    index::unindex_source(name)?;
+    sources_list.sources.get_mut(name).unwrap().offline = Some(false);
+    sources::write_sources(&sources_list)?;
+
+    Ok(())
+}
+pub fn unwikify(name: &String) -> Result<(), Box<dyn std::error::Error + 'static>> {
+    let sources_list = config::sources::read_sources()?;
+    // Verify source exists
+    let _ = sources_list.get_source(name.as_str())?;
+    wikify::unwikify_source(name)?;
+    Ok(())
+}
+pub fn remove_source(name: &String) -> Result<(), Box<dyn std::error::Error + 'static>> {
+    let mut sources_list = config::sources::read_sources()?;
+    // Verify source exists
+    let _ = sources_list.get_source(name.as_str())?;
+
+    index::unindex_source(name)?;
+    cloner::unclone_source(name)?;
+    wikify::unwikify_source(name)?;
+    sources_list.remove_source(name)?;
+    sources::write_sources(&sources_list)?;
+    Ok(())
+}
