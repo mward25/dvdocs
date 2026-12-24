@@ -10,7 +10,7 @@ use url::Url;
 use crate::{
     cloner,
     config::{self, sources},
-    index::{self, list_source_index},
+    index::{self, get_page_url, list_source_index},
     mcp,
     server::{self, detect_running},
     wikify::{self, get_wiki_path, get_wiki_path_for_name},
@@ -321,5 +321,37 @@ pub fn render_source_to_str(
 pub async fn start_mcp() -> Result<(), Box<dyn std::error::Error + 'static>> {
     let service = mcp::DvdocMcp.serve(rmcp::transport::stdio()).await?;
     service.waiting().await?;
+    Ok(())
+}
+
+pub fn offline_url(
+    name: &Option<String>,
+    page: &Option<u32>,
+) -> Result<(), Box<dyn std::error::Error + 'static>> {
+    if name.is_none() {
+        println!("{}", server::default_server_url());
+        return Ok(());
+    }
+    // I know this is probably unnecessary, but it's so little performance loss for this one
+    // function, I have trouble justifying the troubleshooting time it'll take to figure out not
+    // having the clone.
+    let name = name.clone().unwrap();
+
+    let sources_list = config::sources::read_sources()?;
+    let source = sources_list.get_source(name.as_str())?;
+
+    if !source.is_offline() {
+        return Err("Source is not available offline".into());
+    }
+    if page.is_none() {
+        println!(
+            "{}",
+            index::convert_to_offline_url(&name, &source.url, &None)?
+        );
+        return Ok(());
+    }
+
+    println!("{}", get_page_url(&name, &page.unwrap(), &source, true)?);
+
     Ok(())
 }

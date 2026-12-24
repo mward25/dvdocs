@@ -267,7 +267,7 @@ pub fn open_page(name: &str, page: &u32, source: &Source, offline: bool) -> Resu
 }
 
 /// @url_prefix Only included if file url needs to be stripped of source url.
-fn convert_to_offline_url(
+pub fn convert_to_offline_url(
     name: &str,
     url: &Url,
     file_url_prefix: &Option<String>,

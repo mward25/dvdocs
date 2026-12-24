@@ -97,6 +97,12 @@ enum Commands {
         #[arg(short, long)]
         json: bool,
     },
+    #[command(about = "Gets the offline url for a particular source or page")]
+    OfflineUrl {
+        #[arg(add = ArgValueCompleter::new(cli::source_completions))]
+        name: Option<String>,
+        page: Option<u32>,
+    },
     #[command(about = "Launch TUI")]
     Tui {},
     #[command(about = "Start Server")]
@@ -192,6 +198,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         Commands::Mcp {} => {
             cli::start_mcp().await?;
+        }
+        Commands::OfflineUrl { name, page } => {
+            cli::offline_url(name, page)?;
         }
     }
     Ok(())
