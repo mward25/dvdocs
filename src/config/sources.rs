@@ -190,7 +190,6 @@ pub fn sources_to_str(sources_v: &Sources) -> Result<String, io::Error> {
     Ok(toml::to_string_pretty(sources_v).unwrap())
 }
 pub fn write_sources(sources_v: &Sources) -> io::Result<()> {
-    println!("Writing '{}'", sources_to_str(sources_v)?);
     fs::write(get_sources_config_file_path()?, sources_to_str(sources_v)?)?;
     Ok(())
 }
