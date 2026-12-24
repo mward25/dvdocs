@@ -74,6 +74,7 @@ enum Commands {
         #[arg(add = ArgValueCompleter::new(cli::source_completions))]
         name: String,
     },
+    #[command(about = "Removes a clone of a source")]
     Unclone {
         #[arg(add = ArgValueCompleter::new(cli::source_completions))]
         name: String,
