@@ -1,7 +1,14 @@
 import type { Configuration } from 'webpack';
 
-import { rules } from './webpack.rules';
+import { rules as baseRules } from './webpack.rules';
 import { plugins } from './webpack.plugins';
+
+const rules = baseRules.filter((rule) => {
+  const test = (rule as { test?: unknown })?.test?.toString() ?? '';
+  if (test.includes('native_modules')) return false;
+  if (test.includes('node_modules')) return false;
+  return true;
+});
 
 rules.push({
   test: /\.css$/,

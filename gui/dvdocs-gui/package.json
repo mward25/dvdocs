@@ -1,11 +1,11 @@
 {
   "name": "dvdoc-gui",
   "productName": "dvdoc-gui",
-  "version": "0.1.0",
+  "version": "0.5.2",
   "private": true,
   "description": "GUI For Dvdocs documentation program",
   "keywords": [],
-  "license": "MIT",
+  "license": "GPL3",
   "author": {
     "name": "Miles Ward",
     "email": "milesward2004@gmail.com"
