@@ -49,6 +49,11 @@ enum Commands {
         #[arg(short, long)]
         online: bool,
     },
+    #[command(about = "Removes a source completely (including indexes, clones, and wiki's)")]
+    Remove {
+        #[arg(add = ArgValueCompleter::new(cli::source_completions))]
+        name: String,
+    },
     #[command(about = "Indexes a source")]
     Index {
         #[arg(add = ArgValueCompleter::new(cli::source_completions))]
@@ -226,6 +231,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         Commands::OfflineUrl { name, page } => {
             cli::offline_url(name, page)?;
+        }
+        Commands::Remove { name } => {
+            cli::remove_source(name)?;
         }
     }
     Ok(())
