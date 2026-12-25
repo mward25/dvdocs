@@ -6,8 +6,12 @@ use cursive::{
     reexports::log,
     theme::Theme,
     view::{Nameable, Resizable, ScrollStrategy},
-    views::{Button, Dialog, EditView, LinearLayout, OnEventView, Panel, ScrollView, TextView},
+    views::{
+        Button, Dialog, EditView, LinearLayout, OnEventView, Panel, ResizedView, ScrollView,
+        TextView,
+    },
 };
+use cursive_aligned_view::{Alignable, AlignedView};
 use cursive_hjkl::HjklToDirectionWrapperView;
 use tokio::{
     io::{AsyncBufReadExt, BufReader},
@@ -87,10 +91,9 @@ fn new_source_dialog() -> Dialog {
         })
 }
 
-fn make_main_view() -> Result<
-    HjklToDirectionWrapperView<cursive::views::ResizedView<ScrollView<LinearLayout>>>,
-    Box<dyn std::error::Error + 'static>,
-> {
+type MainViewType = HjklToDirectionWrapperView<ResizedView<AlignedView<ScrollView<LinearLayout>>>>;
+
+fn make_main_view() -> Result<MainViewType, Box<dyn std::error::Error + 'static>> {
     Ok(input_view(
         ScrollView::new(
             LinearLayout::vertical()
@@ -99,6 +102,7 @@ fn make_main_view() -> Result<
                 ))
                 .child(get_sources_layout()?),
         )
+        .align_center()
         .full_screen(),
     ))
 }
@@ -106,7 +110,7 @@ fn make_main_view() -> Result<
 fn get_sources_layout() -> Result<OnEventView<LinearLayout>, Box<dyn std::error::Error + 'static>> {
     let sources_list = config::sources::read_sources()?;
     let mut linear_layout = LinearLayout::vertical();
-    let col1_width = 10;
+    let col1_width = 25;
     let col2_width = 70;
     let col3_width = 8;
     // Header

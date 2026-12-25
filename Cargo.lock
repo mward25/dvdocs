@@ -1236,6 +1236,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "cursive-aligned-view"
+version = "0.7.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "376f1c24af1ac14ffbd180caabc4022707265622d2280263e4fff8dd5ba0dc86"
+dependencies = [
+ "cursive_core",
+]
+
+[[package]]
 name = "cursive-hjkl"
 version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1540,6 +1549,7 @@ dependencies = [
  "clap_complete",
  "comfy-table",
  "cursive",
+ "cursive-aligned-view",
  "cursive-hjkl",
  "derive_more",
  "dirs",
