@@ -581,8 +581,16 @@ fn index_directory(
     logger: impl Fn(&str, &str),
 ) -> Result<(), IndexError> {
     let mut page_count = 0;
-    let _: () = for entry in glob((source_url.path().to_string() + "/**/*.html").as_str())
-        .expect("Failed to read glob pattern")
+    let _: () = for entry in glob(
+        (format!(
+            "{}{}{}",
+            source_url.domain().unwrap_or(""),
+            source_url.path(),
+            "/**/*.html"
+        ))
+        .as_str(),
+    )
+    .expect("Failed to read glob pattern")
     {
         match entry {
             Ok(path) => {
