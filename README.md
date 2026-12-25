@@ -1,4 +1,4 @@
-# Dive Docs
+# ![dvdocs](header.png)
 
 ## Vision
 
