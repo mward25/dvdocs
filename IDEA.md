@@ -1,5 +1,9 @@
 # Dive Docs (`dvdoc`)
 
+## !Warning!
+
+This document does not reflect current development, especially the technical side. It's just my (Miles) notes I made before I started writing this project.
+
 # Philosophy
  - Graphical tools,
  - CLI First
