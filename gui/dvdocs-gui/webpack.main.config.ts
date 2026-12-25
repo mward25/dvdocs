@@ -20,6 +20,7 @@ export const mainConfig: Configuration = {
         test: /\.css$/i,
         type: 'css/auto',
         use: ['postcss-loader'],
+        sideEffects: true,
       },
     ],
   },

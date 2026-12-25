@@ -12,6 +12,7 @@ const rules = baseRules.filter((rule) => {
 
 rules.push({
   test: /\.css$/,
+  sideEffects: true,
   use: [{ loader: 'style-loader' }, { loader: 'css-loader' }],
 });
 
