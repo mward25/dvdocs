@@ -8,6 +8,7 @@ import { AddSourceButton } from './components/AddSourceButton';
 import AddSourcePage from './pages/AddSource';
 import { IndexSource } from './pages/IndexSource';
 import { useState } from 'react';
+import { CloneSource } from './pages/CloneSource';
 
 function App() {
   let [online, setOnline] = useState(true);
@@ -44,7 +45,7 @@ root.render(
             <Route path=":source" element={<IndexSource />} />
           </Route>
           <Route path="clone">
-            <Route path=":source" element={<IndexSource />} />
+            <Route path=":source" element={<CloneSource />} />
           </Route>
         </Routes>
       </HashRouter>
