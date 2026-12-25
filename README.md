@@ -38,6 +38,12 @@ Personally, I've added a guard in my .bashrc to ensure that dvdoc is installed s
 which dvdoc &>/dev/null && eval "$(COMPLETE=bash dvdoc)"
 ```
 
+## Showcase/Tutorials
+
+### CLI Tutorial
+
+[![CLI Tutorial](https://img.youtube.com/vi/GtF7cjdt300/0.jpg)](https://www.youtube.com/watch?v=GtF7cjdt300)
+
 ## Currently,
 
 Dive docs is a simple CLI documentation program that utilizes the documentation you already have!
