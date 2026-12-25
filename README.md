@@ -49,7 +49,7 @@ which dvdoc &>/dev/null && eval "$(COMPLETE=bash dvdoc)"
 ### Adding Sources
 
 ![Demo of adding a source](docs/add.gif)
-### Indexing Sources
+### Indexing Sources (GIF may not display in browser due to size)
 
 ![Demo of indexing a source](docs/index.gif)
 
