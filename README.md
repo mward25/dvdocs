@@ -44,6 +44,24 @@ which dvdoc &>/dev/null && eval "$(COMPLETE=bash dvdoc)"
 
 [![CLI Tutorial](https://img.youtube.com/vi/GtF7cjdt300/0.jpg)](https://www.youtube.com/watch?v=GtF7cjdt300)
 
+## TUI Showcase
+
+### Adding Sources
+
+![Demo of adding a source](docs/add.gif)
+### Indexing Sources
+
+![Demo of indexing a source](docs/index.gif)
+
+### Cloning Sources
+
+![Demo of cloning a source](docs/clone.gif)
+### Search Sources
+
+![Demo of searching in a source](docs/search.gif)
+### Search *All* Sources
+
+![Demo of searching in all sources](docs/global-search.gif)
 ## Currently,
 
 Dive docs is a simple CLI documentation program that utilizes the documentation you already have!
