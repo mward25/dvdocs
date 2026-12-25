@@ -1,7 +1,7 @@
 {
   "name": "dvdoc-gui",
   "productName": "dvdoc-gui",
-  "version": "0.6.1",
+  "version": "0.6.2",
   "private": true,
   "description": "GUI For Dvdocs documentation program",
   "keywords": [],
