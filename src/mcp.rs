@@ -47,7 +47,15 @@ impl DvdocMcp {
     }
     #[tool(description = "Render a source to markdown")]
     async fn render(&self, params: Parameters<RenderSourceParams>) -> String {
-        cli::render_source_to_str(&params.0.source, params.0.page).unwrap_or_default()
+        let text = cli::render_source_to_str(&params.0.source, params.0.page);
+        if text.is_err() {
+            format!(
+                "Error: '{}' (note, a 404 means the page just doesn't exist)",
+                text.err().unwrap()
+            )
+        } else {
+            text.unwrap()
+        }
     }
     #[tool(description = "Render a source to markdown")]
     async fn add(&self, params: Parameters<AddSourceParams>) -> String {
