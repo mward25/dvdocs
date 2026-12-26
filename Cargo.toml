@@ -6,7 +6,7 @@ license-file="LICENSE"
 readme="README.md"
 repository="https://github.com/mward25/dvdocs"
 description="A simple cli documentation program that utilizes the documentation you already have"
-exclude = ["/gui"]
+exclude = ["/gui", "/dev", "/docs/dvdoc-cli-tutorial.mp4", "/docs/*.gif"]
 
 [dependencies]
 clap = { version = "4.6.10", features = ["derive"] }
