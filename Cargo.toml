@@ -1,6 +1,6 @@
 [package]
 name = "dvdoc"
-version = "0.6.2"
+version = "0.7.0"
 edition = "2024"
 license-file="LICENSE"
 readme="README.md"
@@ -47,7 +47,6 @@ clap_complete = { version = "4.6.12", features = ["unstable-dynamic"] }
 rmcp = { version = "3.16.0", features = ["macros", "server", "transport-io"] }
 cursive-aligned-view = "0.7.0"
 cursive-syntax-view = "0.1.2"
-# cursive-syntax-view = {path = "../cursive-syntax-view/"}
 [dev-dependencies]
 wiremock = "0.6"
 tempfile = "3"
