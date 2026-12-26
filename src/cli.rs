@@ -313,7 +313,14 @@ pub fn render_source_to_str(
         server_up()?;
     }
     let page_url = index::get_page_url(name, &page, &source, source.is_offline())?;
-    let body: String = ureq::get(page_url).call()?.body_mut().read_to_string()?;
+    let body: String = ureq::get(page_url.clone())
+        .call()?
+        .body_mut()
+        .read_to_string()?;
+    let body = readable_rs::extract(&body, &page_url, readable_rs::ExtractOptions::default())
+        .content
+        .unwrap()
+        .to_string();
     let body = wikify::wikify_html(body)?;
     Ok(body)
 }
