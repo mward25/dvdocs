@@ -13,6 +13,7 @@ use cursive::{
 };
 use cursive_aligned_view::{Alignable, AlignedView};
 use cursive_hjkl::HjklToDirectionWrapperView;
+use cursive_syntax_view::SyntaxView;
 use tokio::{
     io::{AsyncBufReadExt, BufReader},
     process::Command,
@@ -329,7 +330,6 @@ fn make_source_view(src_vec: Vec<index::SourceIndex>) -> Panel<ScrollView<Linear
             .child(TextView::new("title").fixed_width(title_size))
             .child(TextView::new("url").fixed_width(url_size)),
     );
-    let sources_list = config::sources::read_sources().expect("Sources list should exist");
     for i in src_vec.iter().rev() {
         let mut h_layout = LinearLayout::horizontal();
         h_layout.add_child(TextView::new(i.page_index.to_string()).fixed_width(page_size));
@@ -340,36 +340,51 @@ fn make_source_view(src_vec: Vec<index::SourceIndex>) -> Panel<ScrollView<Linear
         let cloned_src = i.source.clone();
         let cloned_index = i.page_index;
 
-        if sources_list
-            .get_source(&cloned_src)
-            .expect("Should exist")
-            .is_offline()
-        {
-            h_layout.add_child(Button::new("Open", move |s| {
-                let cloned_src = cloned_src.clone();
-                let cloned_src2 = cloned_src.clone();
-                s.add_layer(input_view(
-                    Dialog::around(TextView::new(format!("Open source {cloned_src}")))
-                        .button("Offline", move |s| {
-                            cli::open_source(&cloned_src2, &Some(cloned_index), false)
-                                .expect("Source should open");
-                            s.pop_layer();
-                        })
-                        .button("Online", move |s| {
-                            cli::open_source(&cloned_src, &Some(cloned_index), true)
-                                .expect("Source should open");
-                            s.pop_layer();
-                        }),
-                ));
-            }));
-        } else {
-            h_layout.add_child(Button::new("Open", move |_| {
+        let page_index = i.page_index;
+
+        h_layout.add_child(Button::new("Open", move |s| {
+            let cloned_src = cloned_src.clone();
+            let cloned_src2 = cloned_src.clone();
+            let cloned_src3 = cloned_src.clone();
+            let mut view = Dialog::around(TextView::new(format!("Open source {cloned_src}")))
+                .button("Inline", add_inline_page(page_index, cloned_src3));
+            // Messy inline & double read... oh well... it was quick
+            if config::sources::read_sources()
+                .expect("Sources list should exist")
+                .get_source(cloned_src.as_ref())
+                .expect("Should exist")
+                .is_offline()
+            {
+                view = view.button("Offline", move |s| {
+                    cli::open_source(&cloned_src2, &Some(cloned_index), false)
+                        .expect("Source should open");
+                    s.pop_layer();
+                });
+            }
+            view = view.button("Online", move |s| {
                 cli::open_source(&cloned_src, &Some(cloned_index), true)
-                    .expect("Failed to open source :(");
-            }));
-        }
+                    .expect("Source should open");
+                s.pop_layer();
+            });
+            s.add_layer(input_view(view));
+        }));
 
         linear_layout.add_child(h_layout);
     }
     Panel::new(ScrollView::new(linear_layout))
+}
+
+fn add_inline_page(page_index: u32, cloned_src3: String) -> impl Fn(&mut cursive::Cursive) {
+    move |s| {
+        let text = cli::render_source_to_str(&cloned_src3, page_index);
+        if text.is_err() {
+            log::error!("Error! {}", text.as_ref().err().unwrap())
+        }
+        let text = text.unwrap_or("Error reading. Page may not exist.".to_string());
+        s.add_layer(input_view(ScrollView::new(SyntaxView::new(
+            text,
+            "md".to_owned(),
+            None,
+        ))));
+    }
 }
