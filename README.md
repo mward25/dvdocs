@@ -27,6 +27,11 @@ echo 'export PATH="$PATH:~/.cargo/bin/"' >> ~/.bashrc
 ```
 
 ### Windows
+
+First, install scoop (https://scoop.sh/).
+
+Then, run
+
 ```sh
 scoop install openssl
 cargo install dvdoc
