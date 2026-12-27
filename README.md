@@ -14,9 +14,16 @@ You should just be able to add the web-docs of whatever library/program you are 
 yay -S dvdoc
 ```
 
-### Other Linuxes
+### Ubuntu 26.04
+
 ```shell
+sudo apt install build-essential libssl-dev pkgconf libclang-dev rustup libbrotli-dev
+# Setup rust toolchain
+rustup toolchain install stable && rustup default stable
+# Install dvdoc!
 cargo install dvdoc
+# NOTE: you may need to add ~/.cargo/bin/ to your path.
+echo 'export PATH="$PATH:~/.cargo/bin/"' >> ~/.bashrc
 ```
 
 ### Windows
