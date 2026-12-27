@@ -10,13 +10,13 @@ You should just be able to add the web-docs of whatever library/program you are 
 ## Installation
 
 ### Arch Linux
-```shell
+```sh
 yay -S dvdoc
 ```
 
 ### Ubuntu 26.04
 
-```shell
+```sh
 sudo apt install build-essential libssl-dev pkgconf libclang-dev rustup libbrotli-dev
 # Setup rust toolchain
 rustup toolchain install stable && rustup default stable
@@ -27,7 +27,7 @@ echo 'export PATH="$PATH:~/.cargo/bin/"' >> ~/.bashrc
 ```
 
 ### Windows
-```shell
+```sh
 scoop install openssl
 cargo install dvdoc
 ```
