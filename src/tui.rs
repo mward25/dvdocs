@@ -322,7 +322,7 @@ fn make_source_view(src_vec: Vec<index::SourceIndex>) -> Panel<ScrollView<Linear
     let page_size = 5;
     let source_size = 20;
     let title_size = 30;
-    let url_size = 100;
+    let url_size = 60;
     linear_layout.add_child(
         LinearLayout::horizontal()
             .child(TextView::new("page").fixed_width(page_size))
